@@ -68,7 +68,7 @@ export async function downloadPdf(d: Design, res: ProfilePlan[], snapshot: strin
   line(`${MATERIALS[p.material].name} Ø${u.len(p.diametro)} · ${p.relleno} luz ${u.len(p.luz)}` +
     (p.achurera ? ` · achurera ${u.len(p.achAncho)} ${p.achRelleno} luz ${u.len(p.achLuz)}` : ''));
   line(`Hojas: ${ANGLES.find(a => a.id === p.anguloHoja)!.name} · Bastidor: ${ANGLES.find(a => a.id === p.anguloBastidor)!.name}`);
-  line(`Soporte: ${p.soporte === '4patas' ? 'patas al piso' : '2 patas + ganchos al techo'} · patas ${u.len(d.legLen)}`);
+  line(`Soporte: ${p.soporte === '4patas' ? 'patas al piso' : '2 patas + cadena al techo'} · patas ${u.len(d.legLen)} · atrás ${u.height(p.inclinacion)} más alta`);
   y += 2;
   if (snapshot) { doc.addImage(snapshot, 'JPEG', 15, y, 180, 100); y += 104; }
 

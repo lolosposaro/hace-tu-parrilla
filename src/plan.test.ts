@@ -73,6 +73,13 @@ describe('computeDesign()', () => {
     expect(d.pieces.find(x => x.label === 'Patas')!.qty).toBe(2);
     expect(d.hardware.some(h => h.label === 'Cadena de colgar')).toBe(true);
   });
+
+  it('4 patas: back legs longer by the inclination', () => {
+    const d = computeDesign({ ...DEFAULTS, inclinacion: 80 });
+    const front = d.pieces.find(x => x.label === 'Patas delanteras')!, back = d.pieces.find(x => x.label === 'Patas traseras')!;
+    expect(back.len - front.len).toBe(80);
+    expect(front.qty).toBe(back.qty);
+  });
 });
 
 import { inches } from './units';

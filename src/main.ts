@@ -25,6 +25,7 @@ const PANELS: { title: string; ctls: Ctl[] }[] = [
     { key: 'L', label: 'largo', kind: 'range', min: 400, max: 2000, step: 50, unit: 'len' },
     { key: 'D', label: 'fondo', kind: 'range', min: 300, max: 1000, step: 50, unit: 'len' },
     { key: 'altura', label: 'altura s/brasa', kind: 'range', min: 80, max: 250, step: 10, unit: 'altura' },
+    { key: 'inclinacion', label: 'atrás + alta', kind: 'range', min: 0, max: 200, step: 10, unit: 'altura' },
     { key: 'hojas', label: 'hojas', kind: 'opts', opts: [[1, '1'], [2, '2'], [3, '3']] },
   ] },
   { title: 'Parrilla', ctls: [
@@ -43,7 +44,7 @@ const PANELS: { title: string; ctls: Ctl[] }[] = [
     { key: 'anguloBastidor', label: 'ángulo bastidor', kind: 'opts', opts: angles },
   ] },
   { title: 'Soporte', ctls: [
-    { key: 'soporte', label: 'soporte', kind: 'opts', opts: [['4patas', 'patas al piso'], ['2patas', '2 patas + techo']] },
+    { key: 'soporte', label: 'soporte', kind: 'opts', opts: [['4patas', 'patas al piso'], ['2patas', '2 patas + cadena']] },
   ] },
   { title: 'Compra', ctls: [
     { key: 'stockVarilla', label: 'barra varilla', kind: 'opts', opts: stocks },
@@ -122,7 +123,7 @@ function update() {
   res = plan(design);
   for (const r of rows) { r.sync(); r.el.hidden = !!r.ctl.show && !r.ctl.show(params); }
   const h = heat(params.altura);
-  hud.innerHTML = `<span class="dim">altura</span> ${u.height(params.altura)} <b class="${h.color}">▸ ${h.nivel}</b> <span class="dim">${h.desc}</span>`;
+  hud.innerHTML = `<span class="dim">adelante</span> ${u.height(params.altura)} <span class="dim">· atrás</span> ${u.height(params.altura + params.inclinacion)} <b class="${h.color}">▸ ${h.nivel}</b> <span class="dim">${h.desc}</span>`;
   warn.hidden = !design.warnings.length;
   warn.innerHTML = `<h2 class="ptitle"><span class="key">[!]</span> avisos</h2>` + design.warnings.map(w => `<p>${w}</p>`).join('');
   taller.innerHTML = renderTaller(design, res);

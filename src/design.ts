@@ -32,16 +32,17 @@ export interface Params {
   soporte: Soporte;
   stockVarilla: number; stockPerfil: number; kerf: number; margen: number;
   apertura: number; // degrees, visual only
+  inclinacion: number; // mm the back sits higher than the front (grease runs to the front)
 }
 
 export const DEFAULTS: Params = {
-  L: 1000, D: 600, altura: 120, hojas: 2,
+  L: 1000, D: 600, altura: 120, hojas: 1,
   relleno: 'varilla', luz: 15,
   achurera: true, achAncho: 250, achRelleno: 'varilla', achLuz: 10,
   material: 'liso', diametro: 8, anguloHoja: 'a1x18', anguloBastidor: 'a114x316',
   soporte: '4patas',
   stockVarilla: 6000, stockPerfil: 6000, kerf: 3, margen: 7,
-  apertura: 0,
+  apertura: 0, inclinacion: 50,
 };
 
 export interface Zone { kind: 'main' | 'ach'; x0: number; x1: number; relleno: Relleno; rods: number[]; cross: number[] }
@@ -73,7 +74,7 @@ export function heat(alturaMm: number) {
   return { cm, nivel: 'FUEGO LENTO', desc: 'cocción larga, cortes gruesos', color: 'blue' };
 }
 
-const EDGE = 5, GAP_HOJAS = 5, POSTE = 600, PATITA = 40, MANIJA = 400, GANCHO = 200;
+const EDGE = 5, GAP_HOJAS = 5, PATITA = 40, MANIJA = 400, GANCHO = 200;
 
 export function computeDesign(p: Params, fmt: (mm: number) => string = mm => `${mm} mm`): Design {
   const n = p.hojas, d = p.diametro;
@@ -84,7 +85,8 @@ export function computeDesign(p: Params, fmt: (mm: number) => string = mm => `${
   const zone0 = A1.w + EDGE;
   const ach = p.achurera ? Math.max(0, Math.min(p.achAncho, U - 60)) : 0;
   const anyRejilla = p.relleno === 'rejilla' || (ach > 0 && p.achRelleno === 'rejilla');
-  const legRaw = p.altura - A2.w - A1.w - (anyRejilla ? 2 * d : d);
+  // hoja angle sits rim-up: rods rest on its bottom flange (t), not on top of it
+  const legRaw = p.altura - A2.w - A1.t - (anyRejilla ? 2 * d : d);
   const legLen = Math.max(30, Math.round(legRaw));
   const hb = legLen + A2.w;
 
@@ -131,8 +133,8 @@ export function computeDesign(p: Params, fmt: (mm: number) => string = mm => `${
     { profile: A1.id, label: 'Hoja · travesaño central', len: Math.round(pw - 2 * A1.w), qty: p.D >= 700 ? n : 0 },
     { profile: A2.id, label: 'Bastidor · largueros', len: p.L, qty: 2 },
     { profile: A2.id, label: 'Bastidor · travesaños', len: Math.round(p.D - 2 * A2.w), qty: n + 1 },
-    { profile: A2.id, label: 'Patas', len: legLen, qty: frontOnly ? perSide : 2 * perSide },
-    { profile: A2.id, label: 'Poste de cadena', len: POSTE, qty: n },
+    { profile: A2.id, label: frontOnly ? 'Patas' : 'Patas delanteras', len: legLen, qty: perSide },
+    { profile: A2.id, label: 'Patas traseras', len: legLen + Math.round(p.inclinacion), qty: frontOnly ? 0 : perSide },
   ].filter(x => x.qty > 0);
 
   const angleKgm = (a: Angle) => ((2 * a.w - a.t) * a.t * 7850) / 1e6;
@@ -144,10 +146,9 @@ export function computeDesign(p: Params, fmt: (mm: number) => string = mm => `${
 
   const hardware: Hardware[] = [
     { label: 'Bisagra soldable', qty: 2 * n, note: 'a munición, Ø13 mm' },
-    { label: 'Cadena elevadora', qty: n, note: `${p.D + POSTE} mm c/u, eslabón 4 mm` },
-    { label: 'Gancho S', qty: n, note: 'para fijar la cadena' },
     ...(frontOnly ? [
-      { label: 'Cadena de colgar', qty: 2, note: 'a medida del techo' },
+      { label: 'Cadena de colgar', qty: 2, note: 'del techo/campana a la parte de atrás; regula la inclinación' },
+      { label: 'Gancho S', qty: 2, note: 'para elegir el eslabón (altura de atrás)' },
       { label: 'Taco/argolla de techo', qty: 2, note: 'según el techo' },
     ] : []),
   ];
