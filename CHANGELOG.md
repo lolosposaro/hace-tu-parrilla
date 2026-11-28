@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.1.0](https://github.com/lolosposaro/hace-tu-parrilla/compare/v1.0.0...v1.1.0) (2026-11-28)
+
+
+### Features
+
+* bisagras soldables a munición en la junta parrilla/achurera ([#10](https://github.com/lolosposaro/hace-tu-parrilla/issues/10)) ([3fea364](https://github.com/lolosposaro/hace-tu-parrilla/commit/3fea36407ea37b086ee4bafc3e66e23f0c327d7c))
+* bisagras soldables a munición visibles en la junta parrilla/achurera ([3fea364](https://github.com/lolosposaro/hace-tu-parrilla/commit/3fea36407ea37b086ee4bafc3e66e23f0c327d7c))
+* quemador canasta (U/V/recto) de construcción Ø10, troncos que respiran, altura al piso ([c419b3d](https://github.com/lolosposaro/hace-tu-parrilla/commit/c419b3d1bdddf593229cec2238d9b12f888989f9))
+* quemador canasta U/V/recto, Ø10 construcción y altura al piso ([#8](https://github.com/lolosposaro/hace-tu-parrilla/issues/8)) ([c419b3d](https://github.com/lolosposaro/hace-tu-parrilla/commit/c419b3d1bdddf593229cec2238d9b12f888989f9))
+* selector de diámetro del quemador (Ø10/Ø12/Ø16) ([#20](https://github.com/lolosposaro/hace-tu-parrilla/issues/20)) ([6282f7d](https://github.com/lolosposaro/hace-tu-parrilla/commit/6282f7d2f03de3be5e96a3bada692fb29c5463aa))
+* selector de diámetro del quemador (Ø10/Ø12/Ø16), Ø12 por defecto ([6282f7d](https://github.com/lolosposaro/hace-tu-parrilla/commit/6282f7d2f03de3be5e96a3bada692fb29c5463aa))
+
+
+### Bug Fixes
+
+* quemador de varilla redonda de acero dulce ([#22](https://github.com/lolosposaro/hace-tu-parrilla/issues/22)) ([182558b](https://github.com/lolosposaro/hace-tu-parrilla/commit/182558b91280bc4264d928e76e94f582b8746240))
+* quemador de varilla redonda de acero dulce (no construcción) ([182558b](https://github.com/lolosposaro/hace-tu-parrilla/commit/182558b91280bc4264d928e76e94f582b8746240))
+
 ## 1.0.0 (2026-11-28)
 
 
