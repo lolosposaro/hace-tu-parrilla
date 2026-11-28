@@ -1,4 +1,5 @@
-# #5: weekly grouped updates. Patch/minor get auto-merge (dependabot-automerge.yml); majors wait for a human.
+# #5: weekly. Minor/patch go in one grouped PR (auto-merged by dependabot-automerge.yml);
+# majors come as separate PRs and wait for a human (they can break the toolchain, e.g. TypeScript 7).
 version: 2
 updates:
   - package-ecosystem: npm
@@ -8,6 +9,7 @@ updates:
     groups:
       npm:
         patterns: ['*']
+        update-types: [minor, patch]
     commit-message:
       prefix: chore(deps)
   - package-ecosystem: github-actions
@@ -17,5 +19,6 @@ updates:
     groups:
       actions:
         patterns: ['*']
+        update-types: [minor, patch]
     commit-message:
       prefix: ci
