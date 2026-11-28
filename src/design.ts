@@ -30,7 +30,7 @@ export const MATERIALS: Record<Material, { name: string; rod: string; density: n
 };
 export const DIAMETROS = [6, 8, 10, 12];
 export const LUCES = [10, 15, 20]; // the 3 jig spacings
-/** Quemador rod Ø: always acero dulce / construcción, Ø10 is the minimum that survives the fire (Lolo: "más grueso"). */
+/** Quemador: everything is round acero dulce rod (ribs, rails, legs), never flat bar/angle/inox; Ø10 is the minimum that survives the fire (Lolo: "más grueso"). */
 export const QUEMADOR_DIAMETROS = [10, 12, 16];
 // shortcut: rule-of-thumb max free span per Ø, not a structural calc; replace with real deflection math if it matters.
 export const MAX_SPAN: Record<number, number> = { 6: 450, 8: 650, 10: 850, 12: 1050 };
