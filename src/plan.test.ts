@@ -134,3 +134,20 @@ describe('marcos', () => {
     expect(z.sheet![1]).toBeLessThanOrEqual(h.w);
   });
 });
+
+import { guide, tackOrder } from './guide';
+describe('guía de armado', () => {
+  it('tackOrder hits every rod exactly once, ends first', () => {
+    for (const n of [1, 2, 3, 7, 41]) {
+      const o = tackOrder(n);
+      expect([...o].sort((a, b) => a - b)).toEqual(Array.from({ length: n }, (_, i) => i + 1));
+      if (n > 1) expect(o.slice(0, 2)).toEqual([1, n]);
+    }
+  });
+  it('uses the real diagonal and no blank steps', () => {
+    const d = computeDesign(DEFAULTS);
+    const g = guide(d);
+    expect(g.flatMap(s => s.steps).join(' ')).toContain(`${Math.round(Math.hypot(d.pw, DEFAULTS.D))} mm`);
+    for (const s of g) for (const st of s.steps) expect(st.trim().length).toBeGreaterThan(0);
+  });
+});

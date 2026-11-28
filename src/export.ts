@@ -1,6 +1,7 @@
 // Taller tab (HTML), CSV and PDF exports.
 import { ANGLES, MATERIALS, heat, type Design } from './design';
 import { planSheets, type Bar, type ProfilePlan, type SheetPlan } from './plan';
+import { guide } from './guide';
 import * as u from './units';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
@@ -32,6 +33,9 @@ export function renderTaller(d: Design, res: ProfilePlan[]): string {
   <h2>Cortes por barra</h2>${bars}${desp}
   <h2>Piezas</h2><table><tr><th>perfil</th><th>pieza</th><th class="n">largo</th><th class="n">cant</th></tr>${pieces}</table>
   <h2>Ferretería</h2><table><tr><th>ítem</th><th class="n">cant</th><th>detalle</th></tr>${hw}</table>
+  <details class="guide"><summary>Guía de armado <span class="dim">· orden de soldadura, jigs y cómo evitar que se revire</span></summary>
+  ${guide(d).map(g => `<h3>${esc(g.title)}</h3><ol>${g.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>`).join('')}
+  </details>
   <p class="legal">Valores orientativos. Verificá medidas en el taller antes de cortar.</p>`;
 }
 
@@ -107,6 +111,12 @@ export async function downloadPdf(d: Design, res: ProfilePlan[], snapshot: strin
   for (const r of res) {
     y += 1; doc.setFont('courier', 'bold'); line(r.name); doc.setFont('courier', 'normal');
     r.bars.forEach((b, i) => line(`  ${i + 1}. ${barSummary(b)}  · sobra ${u.len(r.stock - b.used)}`, 8, 4));
+  }
+  doc.addPage(); y = 15;
+  doc.setFont('courier', 'bold'); line('GUIA DE ARMADO', 12, 6); doc.setFont('courier', 'normal');
+  for (const g of guide(d)) {
+    y += 2; doc.setFont('courier', 'bold'); line(g.title, 10, 5); doc.setFont('courier', 'normal');
+    g.steps.forEach((st, i) => line(`${i + 1}. ${st}`, 8, 4));
   }
   y += 4;
   line('Valores orientativos. Verificá medidas en el taller antes de cortar.', 7);
