@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import type { Design } from './design';
+import { RANGOS, type Design } from './design';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), DOWN = V(0, -1, 0);
@@ -92,9 +92,9 @@ export class GrillView {
   frame() {
     const d = this.last;
     if (!d) return;
-    const r = Math.max(d.p.L + 600, d.p.D, d.hb + 700) * S * Math.max(1, 1.3 / this.camera.aspect); // back off on portrait screens
-    this.controls.target.set(0, (d.hb + 100) * S, 0);
-    this.camera.position.set(r * 0.55, r * 0.7 + d.hb * S, r * 1.2);
+    const r = Math.max(d.p.L + 600, d.p.D, d.top + 700) * S * Math.max(1, 1.3 / this.camera.aspect); // back off on portrait screens
+    this.controls.target.set(0, (d.top + 100) * S, 0);
+    this.camera.position.set(r * 0.55, r * 0.7 + d.top * S, r * 1.2);
   }
 
   snapshot(): string {
@@ -114,8 +114,8 @@ export class GrillView {
   }
 
   private build(d: Design): THREE.Group {
-    const { p, A1, A2, hb, legLen } = d;
-    const L = p.L, D = p.D, r = p.diametro / 2, incl = p.inclinacion;
+    const { p, legLen } = d;
+    const L = p.L, D = p.D, r = p.diametro / 2, incl = d.incl;
     const root = new THREE.Group();
     // fire on the right = mirror the whole model (achurera always opposite the fire)
     const mirror = p.ladoFuego === 'der';
@@ -201,73 +201,65 @@ export class GrillView {
     glow.position.set(L * 0.3, 40, D / 2);
     root.add(glow);
 
-    // --- grill = bastidor + hojas, tilted around the supported edge ---
-    const grill = new THREE.Group(), g0 = new THREE.Group();
-    if (d.frontOnly) { // legs at the achurera end (x = L), chains lift the fire end (x = 0)
-      grill.position.set(L, legLen, 0); g0.position.set(-L, -legLen, 0);
-      grill.rotation.z = -Math.atan2(incl, L);
-    } else { // four legs, back higher
-      grill.position.set(0, legLen, D); g0.position.set(0, -legLen, -D);
-      grill.rotation.x = Math.atan2(incl, D);
-    }
-    grill.add(g0);
-    root.add(grill);
-
-    // bastidor: mitered outer frame + straight travesaños between hojas
-    miterFrame(g0, 0, 0, L, D, hb, A2.w, A2.t);
-    for (let i = 1; i < p.hojas; i++) angle(g0, D - 2 * A2.w, A2.w, A2.t, Z, X, DOWN, V((i * L) / p.hojas - A2.w / 2, hb, A2.w));
-
+    // --- frames: parrilla (fire end, x = 0) + achurera (x = L). With chains the parrilla is hinged to the
+    //     achurera and its free end hangs from two chains, lifted `incl` mm. ---
+    const { A, top } = d, w = A.w, t = A.t;
     const rodMat = this.mats[p.material];
-    const lift = THREE.MathUtils.degToRad(p.apertura);
-    for (const h of d.hojas) {
-      const g = new THREE.Group();
-      g.position.set(h.x0, hb, 0);
-      g.rotation.x = -lift; // hinge at the back
-      g0.add(g);
-      const w1 = A1.w, t1 = A1.t, pw = h.w;
-      miterFrame(g, 0, 0, pw, D, w1, w1, t1);
-      if (D >= 700) angle(g, pw - 2 * w1, w1, t1, X, Z, DOWN, V(w1, w1, D / 2 - w1 / 2));
-      if (h.div !== null) angle(g, D - 2 * w1, w1, t1, Z, X, DOWN, V(h.div, w1, w1)); // divider: rods | desplegado
-
+    const hingeY = top - w / 2;
+    const drawFrame = (f: Design['frames'][number], parent: THREE.Object3D, xOff: number) => {
+      miterFrame(parent, xOff, 0, xOff + f.w, D, top, w, t);
+      if (f.kind === 'parrilla' && D >= 700) angle(parent, f.w - 2 * w, w, t, X, Z, DOWN, V(xOff + w, top, D / 2 - w / 2));
       const ms: THREE.Matrix4[] = [];
-      const yRod = w1 - t1 - r; // touching the underside of the top face
-      for (const z of h.zones) {
-        for (const x of z.rods) ms.push(rodMatrix(V(x, yRod, 5), V(x, yRod, D - 5), r));
-        if (z.sheet) {
-          const [sx0, sx1, sz0, sz1] = z.sheet, w = sx1 - sx0, hh = sz1 - sz0, ys = w1 - t1 - 1.6;
-          const geo = new THREE.PlaneGeometry(w, hh).rotateX(-Math.PI / 2);
-          const uv = geo.attributes.uv as THREE.BufferAttribute;
-          for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * w) / 50, (uv.getY(i) * hh) / 24);
-          const sheet = new THREE.Mesh(geo, this.mats.desplegado);
-          sheet.position.set((sx0 + sx1) / 2, ys, (sz0 + sz1) / 2);
-          g.add(sheet);
-          for (const zz of z.cross) ms.push(rodMatrix(V(z.x0, ys - 1.6 - r, zz), V(z.x1, ys - 1.6 - r, zz), r)); // supports
-        }
+      const z = f.zone, yRod = top - t - r; // rods touch the underside of the top face
+      for (const x of z.rods) ms.push(rodMatrix(V(xOff + x, yRod, 5), V(xOff + x, yRod, D - 5), r));
+      if (z.sheet) {
+        const [sx0, sx1, sz0, sz1] = z.sheet, sw = sx1 - sx0, sh = sz1 - sz0, ys = top - t - 1.6;
+        const geo = new THREE.PlaneGeometry(sw, sh).rotateX(-Math.PI / 2);
+        const uv = geo.attributes.uv as THREE.BufferAttribute;
+        for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * sw) / 50, (uv.getY(i) * sh) / 24);
+        const sheet = new THREE.Mesh(geo, this.mats.desplegado);
+        sheet.position.set(xOff + (sx0 + sx1) / 2, ys, (sz0 + sz1) / 2);
+        parent.add(sheet);
+        for (const zz of z.cross) ms.push(rodMatrix(V(xOff + z.x0, ys - 1.6 - r, zz), V(xOff + z.x1, ys - 1.6 - r, zz), r));
       }
-      const pi = w1 + 8;
-      for (const [px, pz] of [[pi, pi], [pw - pi, pi], [pi, D - pi], [pw - pi, D - pi]]) ms.push(rodMatrix(V(px, 0, pz), V(px, -40, pz), r));
-      const my = w1 * 0.6, mx = pw / 2;
-      ms.push(rodMatrix(V(mx - 60, my, D), V(mx - 60, my, D + 70), r), rodMatrix(V(mx + 60, my, D), V(mx + 60, my, D + 70), r),
-        rodMatrix(V(mx - 60 - r, my, D + 70), V(mx + 60 + r, my, D + 70), r));
-      instanced(g, cyl(), ms, rodMat);
-      instanced(g, cyl(), [rodMatrix(V(30, w1 / 2, -6), V(80, w1 / 2, -6), 9), rodMatrix(V(pw - 80, w1 / 2, -6), V(pw - 30, w1 / 2, -6), 9)], this.mats.chain);
+      instanced(parent, cyl(), ms, rodMat);
+    };
+
+    const [par, ach] = d.frames;
+    // parrilla group pivots on the hinge line (along z) when hung; otherwise it just sits in place
+    const pivotX = d.hingeX ?? par.w;
+    const parG = new THREE.Group(), parIn = new THREE.Group();
+    parG.position.set(pivotX, hingeY, 0);
+    parIn.position.set(-pivotX, -hingeY, 0);
+    parG.rotation.z = -THREE.MathUtils.degToRad(incl);
+    parG.add(parIn);
+    root.add(parG);
+    drawFrame(par, parIn, par.x0);
+    // handle on the front edge of the parrilla
+    const my = top - w * 0.4, mx = par.w / 2;
+    instanced(parIn, cyl(), [rodMatrix(V(mx - 60, my, D), V(mx - 60, my, D + 70), r), rodMatrix(V(mx + 60, my, D), V(mx + 60, my, D + 70), r),
+      rodMatrix(V(mx - 60 - r, my, D + 70), V(mx + 60 + r, my, D + 70), r)], rodMat);
+    if (ach) drawFrame(ach, root, ach.x0);
+
+    // hinges between the frames: barrels along z, near front and back
+    if (d.chains) instanced(root, cyl(), [60, D - 110].map(z => rodMatrix(V(pivotX, hingeY, z), V(pivotX, hingeY, z + 50), 8)), this.mats.chain);
+
+    // --- legs (vertical, 90° angle) under their frame corners ---
+    for (const l of d.legs) {
+      const [lx, a] = l.x >= L ? [L, V(-1, 0, 0)] : l.x <= 0 ? [0, X] : (ach && l.x === ach.x0) ? [l.x, X] : [l.x - w / 2, X];
+      angle(root, legLen, w, t, DOWN, a, l.z >= D ? V(0, 0, -1) : Z, V(lx, legLen, l.z));
     }
 
-    // --- legs (vertical, 90° angle) ---
-    const leg = (x: number, z: number, len: number) => {
-      const [lx, a] = x >= L ? [L, V(-1, 0, 0)] : x <= 0 ? [0, X] : [x - A2.w / 2, X];
-      angle(root, len, A2.w, A2.t, DOWN, a, z >= D ? V(0, 0, -1) : Z, V(lx, len, z));
-    };
-    if (d.frontOnly) { leg(L, D, legLen); leg(L, 0, legLen); }
-    else for (const lx of d.legsX) { leg(lx, D, legLen); leg(lx, 0, legLen + incl); } // shortcut: ignores the tiny z shift of the tilt
-
-    // --- hanging chains on the fire end: ceiling/hood down to the bastidor corners ---
-    if (d.frontOnly) {
-      grill.updateMatrix(); g0.updateMatrix();
+    // --- hooks at the free end of the parrilla + chains up to the ceiling/hood ---
+    if (d.chains) {
+      parG.updateMatrix(); parIn.updateMatrix();
       const chainMs: THREE.Matrix4[] = [];
-      for (const z of [A2.w / 2, D - A2.w / 2]) {
-        const a = V(A2.w / 2, hb, z).applyMatrix4(g0.matrix).applyMatrix4(grill.matrix);
-        const b = V(a.x, hb + incl + CEILING, a.z);
+      const hooks: THREE.Matrix4[] = [];
+      for (const z of [w / 2, D - w / 2]) {
+        const hookLocal = V(-12, top + 10, z);
+        hooks.push(new THREE.Matrix4().compose(hookLocal.clone().applyMatrix4(parIn.matrix).applyMatrix4(parG.matrix), new THREE.Quaternion().setFromAxisAngle(Y, Math.PI / 2), V(1.2, 1.2, 1.2)));
+        const a = hookLocal.applyMatrix4(parIn.matrix).applyMatrix4(parG.matrix);
+        const b = V(a.x, top + RANGOS.inclinacion[1] + CEILING, a.z);
         const dir = b.clone().sub(a), n = Math.max(1, Math.floor(dir.length() / 22));
         const q = new THREE.Quaternion().setFromUnitVectors(X, dir.clone().normalize());
         for (let i = 0; i < n; i++) {
@@ -275,7 +267,9 @@ export class GrillView {
           chainMs.push(new THREE.Matrix4().compose(a.clone().addScaledVector(dir, (i + 0.5) / n), q.clone().multiply(spin), V(1, 1, 1)));
         }
       }
-      instanced(root, new THREE.TorusGeometry(8, 2.2, 6, 12).scale(1.4, 1, 1), chainMs, this.mats.chain);
+      const link = () => new THREE.TorusGeometry(8, 2.2, 6, 12).scale(1.4, 1, 1);
+      instanced(root, link(), chainMs, this.mats.chain);
+      instanced(root, new THREE.TorusGeometry(14, 4, 6, 14), hooks, rodMat);
     }
 
     // --- quemador (symbolic, not in the cut list yet): basket of vertical bars on the fire end ---

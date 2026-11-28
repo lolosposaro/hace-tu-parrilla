@@ -1,5 +1,5 @@
 // Taller tab (HTML), CSV and PDF exports.
-import { ANGLES, MATERIALS, heat, type Design } from './design';
+import { MATERIALS, heat, type Design } from './design';
 import { planSheets, type Bar, type ProfilePlan, type SheetPlan } from './plan';
 import { guide } from './guide';
 import * as u from './units';
@@ -74,12 +74,12 @@ export async function downloadPdf(d: Design, res: ProfilePlan[], snapshot: strin
   doc.setFont('courier', 'bold');
   line('HACE TU PARRILLA', 16, 7);
   doc.setFont('courier', 'normal');
-  line(`${u.len(p.L)} x ${u.len(p.D)} · ${p.hojas} hoja(s) · altura ${u.height(p.altura)} (${H.nivel.toLowerCase()})`, 10);
+  line(`${u.len(p.L)} x ${u.len(p.D)} · parrilla ${u.len(d.frames[0].w)}${d.frames[1] ? ` + achurera ${u.len(d.frames[1].w)}` : ''} · altura ${u.height(p.altura)} (${H.nivel.toLowerCase()})`, 10);
   const fill = (r: string, luz: number) => (r === 'rejilla' ? 'metal desplegado 50x24' : `varilla luz ${u.len(luz)}`);
   line(`${MATERIALS[p.material].name} Ø${u.len(p.diametro)} · ${fill(p.relleno, p.luz)}` +
     (p.achurera ? ` · achurera ${u.len(p.achAncho)} ${fill(p.achRelleno, p.achLuz)}` : ''));
-  line(`Hojas: ${ANGLES.find(a => a.id === p.anguloHoja)!.name} · Bastidor: ${ANGLES.find(a => a.id === p.anguloBastidor)!.name}`);
-  line(`Soporte: ${p.soporte === '4patas' ? `4 patas · atrás ${u.height(p.inclinacion)} más alta` : `patas del lado achurera + cadena del lado del fuego (${p.ladoFuego === 'izq' ? 'izquierda' : 'derecha'}) · lado fuego ${u.height(p.inclinacion)} más alto`} · patas ${u.len(d.legLen)}`);
+  line(`Marcos y patas: ${d.A.name}`);
+  line(`Soporte: ${d.chains ? `achurera fija sobre 4 patas + parrilla con bisagras colgada de cadenas del lado del fuego (${p.ladoFuego === 'izq' ? 'izquierda' : 'derecha'}), inclinación ${d.incl}° (punta +${u.len(d.lift)})` : `${d.legs.length} patas, plana`} · patas ${u.len(d.legLen)}`);
   line('Marcos con inglete a 45° en las 4 esquinas (como marco de foto). Varillas y desplegado soldados abajo de la cara superior.');
   y += 2;
   if (snapshot) { doc.addImage(snapshot, 'JPEG', 15, y, 180, 100); y += 104; }
@@ -89,13 +89,12 @@ export async function downloadPdf(d: Design, res: ProfilePlan[], snapshot: strin
   doc.setFontSize(9); doc.text('Planta (frente abajo)', ox, y + 1);
   doc.setLineWidth(0.4); doc.rect(ox, oy, p.L * s, p.D * s);
   doc.setLineWidth(0.15);
-  for (const h of d.hojas) {
-    doc.rect(ox + h.x0 * s, oy, h.w * s, p.D * s);
-    for (const z of h.zones) {
-      for (const x of z.rods) doc.line(ox + (h.x0 + x) * s, oy + 5 * s, ox + (h.x0 + x) * s, oy + (p.D - 5) * s);
-      if (z.relleno === 'rejilla') { doc.setFillColor(225, 225, 225); doc.rect(ox + (h.x0 + z.x0) * s, oy + 5 * s, (z.x1 - z.x0) * s, d.rodLen * s, 'FD'); }
-      for (const zz of z.cross) doc.line(ox + (h.x0 + z.x0) * s, oy + zz * s, ox + (h.x0 + z.x1) * s, oy + zz * s);
-    }
+  for (const f of d.frames) {
+    const z = f.zone, X = (x: number) => ox + (f.x0 + x) * s;
+    doc.rect(X(0), oy, f.w * s, p.D * s);
+    for (const x of z.rods) doc.line(X(x), oy + 5 * s, X(x), oy + (p.D - 5) * s);
+    if (z.relleno === 'rejilla') { doc.setFillColor(225, 225, 225); doc.rect(X(z.x0), oy + 5 * s, (z.x1 - z.x0) * s, d.rodLen * s, 'FD'); }
+    for (const zz of z.cross) doc.line(X(z.x0), oy + zz * s, X(z.x1), oy + zz * s);
   }
   y = oy + p.D * s + 5;
   line(`${u.len(p.L)} x ${u.len(p.D)} · varilla ${u.len(d.rodLen)}`);
