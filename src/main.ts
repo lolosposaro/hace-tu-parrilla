@@ -41,9 +41,11 @@ const PANELS: { title: string; ctls: Ctl[] }[] = [
   ] },
   { title: 'Soporte', ctls: [
     { key: 'soporte', label: 'soporte', kind: 'opts', opts: [['cadenas', 'cadenas + bisagra'], ['4patas', '4 patas']] },
+    { key: 'cadenas', label: 'cadenas', kind: 'opts', opts: [[1, '1 al medio'], [2, '2 en las puntas']], show: p => p.soporte === 'cadenas' },
     { key: 'inclinacion', label: 'inclinación', kind: 'range', min: RANGOS.inclinacion[0], max: RANGOS.inclinacion[1], step: 1, unit: '°', show: p => p.soporte === 'cadenas' },
     { key: 'ladoFuego', label: 'fuego', kind: 'opts', opts: [['izq', '◂ izquierda'], ['der', 'derecha ▸']] },
     { key: 'quemador', label: 'quemador', kind: 'opts', opts: yesNo },
+    { key: 'quemadorTipo', label: '  forma', kind: 'opts', opts: [['U', 'U (frente abierto)'], ['V', 'V (cuna)']], show: p => p.quemador },
   ] },
   { title: 'Compra', ctls: [
     { key: 'stockVarilla', label: 'barra varilla', kind: 'opts', opts: stocks },

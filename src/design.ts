@@ -10,6 +10,8 @@ export type Material = 'liso' | 'aletado' | 'inox';
 export type Relleno = 'varilla' | 'rejilla';
 export type Soporte = 'cadenas' | '4patas';
 export type Lado = 'izq' | 'der';
+/** Fire basket shape: 'U' = vertical bars back + sides, open front; 'V' = two slanted walls forming a cradle. */
+export type Quemador = 'U' | 'V';
 
 export interface Angle { id: string; name: string; short: string; w: number; t: number }
 export const ANGLES: Angle[] = [
@@ -42,7 +44,8 @@ export interface Params {
   relleno: Relleno; luz: number;
   achurera: boolean; achAncho: number; achRelleno: Relleno; achLuz: number;
   material: Material; diametro: number; angulo: string;
-  soporte: Soporte; ladoFuego: Lado; quemador: boolean;
+  soporte: Soporte; ladoFuego: Lado; quemador: boolean; quemadorTipo: Quemador;
+  cadenas: 1 | 2; // chains hanging the parrilla: one in the middle or one per corner
   stockVarilla: number; stockPerfil: number; kerf: number; margen: number;
   inclinacion: number; // degrees the chains lift the parrilla around the hinge; always 0 with '4patas'
 }
@@ -52,7 +55,7 @@ export const DEFAULTS: Params = {
   relleno: 'varilla', luz: 15,
   achurera: true, achAncho: 300, achRelleno: 'rejilla', achLuz: 10,
   material: 'liso', diametro: 8, angulo: 'a1x316',
-  soporte: 'cadenas', ladoFuego: 'izq', quemador: true,
+  soporte: 'cadenas', ladoFuego: 'izq', quemador: true, quemadorTipo: 'U', cadenas: 2,
   stockVarilla: 6000, stockPerfil: 6000, kerf: 3, margen: 7,
   inclinacion: 0,
 };
@@ -90,7 +93,10 @@ export function heat(alturaMm: number) {
   return { cm, nivel: 'FUEGO LENTO', desc: 'cocción larga, cortes gruesos', color: 'blue' };
 }
 
-const EDGE = 5, MANIJA = 400, GANCHO = 200;
+const EDGE = 5;
+/** U hook (∩) welded on the parrilla's free-end angle: Ø of the bend and leg length. */
+export const GANCHO_U = { r: 25, leg: 15 };
+const GANCHO_LEN = Math.round(Math.PI * GANCHO_U.r + 2 * GANCHO_U.leg);
 
 export function computeDesign(p: Params, fmt: (mm: number) => string = mm => `${mm} mm`): Design {
   const d = p.diametro, A = angleById(p.angulo), w = A.w;
@@ -130,8 +136,7 @@ export function computeDesign(p: Params, fmt: (mm: number) => string = mm => `${
     { profile: 'rod', label: 'Varilla achurera', len: rodLen, qty: ach?.zone.rods.length ?? 0 },
     ...crossPieces(par, 'Soporte desplegado'),
     ...crossPieces(ach, 'Soporte desplegado achurera'),
-    { profile: 'rod', label: 'Manija (doblar en U)', len: MANIJA, qty: 1 },
-    { profile: 'rod', label: 'Gancho para cadena (doblar)', len: GANCHO, qty: chains ? 2 : 0 },
+    { profile: 'rod', label: 'Gancho U para cadena (doblar)', len: GANCHO_LEN, qty: chains ? p.cadenas : 0 },
     { profile: A.id, label: `Parrilla · frente/fondo ${MITER}`, len: Math.round(parW), qty: 2 },
     { profile: A.id, label: `Parrilla · laterales ${MITER}`, len: p.D, qty: 2 },
     { profile: A.id, label: 'Parrilla · travesaño central', len: Math.round(parW - 2 * w), qty: p.D >= 700 ? 1 : 0 },
@@ -153,9 +158,9 @@ export function computeDesign(p: Params, fmt: (mm: number) => string = mm => `${
 
   const hardware: Hardware[] = chains ? [
     { label: 'Bisagra soldable', qty: 2, note: 'a munición Ø13 mm, entre parrilla y achurera' },
-    { label: 'Cadena de colgar', qty: 2, note: 'del techo/campana a los ganchos de la punta de la parrilla' },
-    { label: 'Gancho S', qty: 2, note: 'para elegir el eslabón (altura de la parrilla)' },
-    { label: 'Taco/argolla de techo', qty: 2, note: 'según el techo' },
+    { label: 'Cadena de colgar', qty: p.cadenas, note: p.cadenas === 1 ? 'del techo/campana al gancho U del medio de la punta' : 'del techo/campana a los 2 ganchos U de la punta' },
+    { label: 'Gancho S', qty: p.cadenas, note: 'para elegir el eslabón (altura de la parrilla)' },
+    { label: 'Taco/argolla de techo', qty: p.cadenas, note: 'según el techo' },
   ] : [];
 
   const warnings: string[] = [];

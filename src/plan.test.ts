@@ -91,6 +91,10 @@ describe('cadenas vs 4 patas', () => {
     expect(d.hingeX).toBeGreaterThan(d.frames[0].w);
     expect(d.hingeX).toBeLessThan(ach.x0);
     expect(d.pieces.find(x => x.label.startsWith('Gancho'))!.qty).toBe(2);
+    const one = computeDesign({ ...DEFAULTS, cadenas: 1 });
+    expect(one.pieces.find(x => x.label.startsWith('Gancho'))!.qty).toBe(1);
+    expect(one.hardware.find(h => h.label === 'Cadena de colgar')!.qty).toBe(1);
+    expect(one.pieces.some(x => x.label.startsWith('Manija'))).toBe(false);
     expect(d.hardware.find(h => h.label === 'Bisagra soldable')!.qty).toBe(2);
   });
 
