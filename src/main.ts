@@ -1,5 +1,5 @@
 import './style.css';
-import { ANGLES, DEFAULTS, DIAMETROS, LUCES, MATERIALS, computeDesign, heat, type Params } from './design';
+import { ANGLES, DEFAULTS, DIAMETROS, LUCES, MATERIALS, RANGOS, computeDesign, heat, type Params } from './design';
 import { plan } from './plan';
 import { downloadCsv, downloadPdf, renderTaller } from './export';
 import type { GrillView } from './scene';
@@ -18,33 +18,30 @@ const relleno: Opt[] = [['varilla', 'varilla'], ['rejilla', 'desplegado']];
 const luces: Opt[] = LUCES.map(v => [v, () => u.len(v)]);
 const angles: Opt[] = ANGLES.map(a => [a.id, a.short]);
 const stocks: Opt[] = [6000, 3000].map(v => [v, () => u.stock(v)]);
-const ach = (p: Params) => p.achurera;
+const ach = (p: Params) => p.achurera || p.soporte === 'cadenas';
 
 const PANELS: { title: string; ctls: Ctl[] }[] = [
   { title: 'Medidas', ctls: [
     { key: 'L', label: 'largo', kind: 'range', min: 400, max: 2000, step: 50, unit: 'len' },
     { key: 'D', label: 'fondo', kind: 'range', min: 300, max: 1000, step: 50, unit: 'len' },
-    { key: 'altura', label: 'altura s/brasa', kind: 'range', min: 80, max: 250, step: 10, unit: 'altura' },
-    { key: 'inclinacion', label: 'inclinación', kind: 'range', min: 0, max: 200, step: 10, unit: 'altura' },
-    { key: 'hojas', label: 'hojas', kind: 'opts', opts: [[1, '1'], [2, '2'], [3, '3']] },
+    { key: 'altura', label: 'altura s/brasa', kind: 'range', min: RANGOS.altura[0], max: RANGOS.altura[1], step: 10, unit: 'altura' },
   ] },
   { title: 'Parrilla', ctls: [
     { key: 'relleno', label: 'relleno', kind: 'opts', opts: relleno },
     { key: 'luz', label: 'separación', kind: 'opts', opts: luces, show: p => p.relleno === 'varilla' },
-    { key: 'achurera', label: 'achurera', kind: 'opts', opts: yesNo },
+    { key: 'achurera', label: 'achurera', kind: 'opts', opts: yesNo, show: p => p.soporte === '4patas' },
     { key: 'achAncho', label: '  ancho', kind: 'range', min: 150, max: 500, step: 10, unit: 'len', show: ach },
     { key: 'achRelleno', label: '  relleno', kind: 'opts', opts: relleno, show: ach },
     { key: 'achLuz', label: '  separación', kind: 'opts', opts: luces, show: p => p.achurera && p.achRelleno === 'varilla' },
-    { key: 'apertura', label: 'abrir hojas', kind: 'range', min: 0, max: 60, step: 5, unit: '°' },
   ] },
   { title: 'Material', ctls: [
     { key: 'material', label: 'varilla', kind: 'opts', opts: (Object.keys(MATERIALS) as (keyof typeof MATERIALS)[]).map(k => [k, { liso: 'acero liso', aletado: 'construcción', inox: 'inox' }[k]]) },
     { key: 'diametro', label: 'diámetro', kind: 'opts', opts: DIAMETROS.map(v => [v, () => `Ø${u.len(v)}`]) },
-    { key: 'anguloHoja', label: 'ángulo hojas', kind: 'opts', opts: angles },
-    { key: 'anguloBastidor', label: 'ángulo bastidor', kind: 'opts', opts: angles },
+    { key: 'angulo', label: 'ángulo', kind: 'opts', opts: angles },
   ] },
   { title: 'Soporte', ctls: [
-    { key: 'soporte', label: 'soporte', kind: 'opts', opts: [['2patas', 'patas + cadena'], ['4patas', '4 patas']] },
+    { key: 'soporte', label: 'soporte', kind: 'opts', opts: [['cadenas', 'cadenas + bisagra'], ['4patas', '4 patas']] },
+    { key: 'inclinacion', label: 'inclinación', kind: 'range', min: RANGOS.inclinacion[0], max: RANGOS.inclinacion[1], step: 1, unit: '°', show: p => p.soporte === 'cadenas' },
     { key: 'ladoFuego', label: 'fuego', kind: 'opts', opts: [['izq', '◂ izquierda'], ['der', 'derecha ▸']] },
     { key: 'quemador', label: 'quemador', kind: 'opts', opts: yesNo },
   ] },
@@ -125,8 +122,8 @@ function update() {
   res = plan(design);
   for (const r of rows) { r.sync(); r.el.hidden = !!r.ctl.show && !r.ctl.show(params); }
   const h = heat(params.altura);
-  const [a, b] = params.soporte === '2patas' ? ['achurera', 'lado fuego'] : ['adelante', 'atrás'];
-  hud.innerHTML = `<span class="dim">${a}</span> ${u.height(params.altura)} <span class="dim">· ${b}</span> ${u.height(params.altura + params.inclinacion)} <b class="${h.color}">▸ ${h.nivel}</b> <span class="dim">${h.desc}</span>`;
+  const tilt = design.incl ? ` <span class="dim">· parrilla ${design.incl}°, punta</span> ${u.height(params.altura + design.lift)}` : '';
+  hud.innerHTML = `<span class="dim">altura</span> ${u.height(params.altura)}${tilt} <b class="${h.color}">▸ ${h.nivel}</b> <span class="dim">${h.desc}</span>`;
   warn.hidden = !design.warnings.length;
   warn.innerHTML = `<h2 class="ptitle"><span class="key">[!]</span> avisos</h2>` + design.warnings.map(w => `<p>${w}</p>`).join('');
   taller.innerHTML = renderTaller(design, res);
