@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { RANGOS, type Design } from './design';
+import { GANCHO_U, type Design } from './design';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), DOWN = V(0, -1, 0);
@@ -31,6 +31,7 @@ export class GrillView {
   private controls: OrbitControls;
   private root: THREE.Group | null = null;
   private framed = false;
+  private flames: THREE.Mesh[] = [];
   private last: Design | null = null;
   private mats = {
     angle: new THREE.MeshStandardMaterial({ color: '#1c1b1a', metalness: 0.55, roughness: 0.6 }),
@@ -42,7 +43,9 @@ export class GrillView {
     ash: new THREE.MeshStandardMaterial({ color: '#3f3b38', roughness: 1 }),
     log: new THREE.MeshStandardMaterial({ color: '#3b2a1e', roughness: 1 }),
     ember: new THREE.MeshBasicMaterial({ color: '#ffffff' }),
-    flame: new THREE.MeshBasicMaterial({ color: '#fe8019', transparent: true, opacity: 0.85, depthWrite: false }),
+    flame: new THREE.MeshBasicMaterial({ color: '#fe8019', transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }),
+    flameCore: new THREE.MeshBasicMaterial({ color: '#fabd2f', transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending }),
+    endgrain: new THREE.MeshStandardMaterial({ color: '#9c7a52', roughness: 1 }),
     miter: new THREE.LineBasicMaterial({ color: '#7c6f64' }),
     desplegado: new THREE.MeshStandardMaterial({ color: '#242220', metalness: 0.55, roughness: 0.6, alphaMap: rhombusTexture(), alphaTest: 0.5, side: THREE.DoubleSide }),
   };
@@ -84,7 +87,11 @@ export class GrillView {
     this.renderer.setAnimationLoop(t => {
       this.controls.update();
       this.mats.ember.color.setScalar(0.85 + 0.15 * Math.sin(t / 300));
-      this.mats.flame.opacity = 0.6 + 0.3 * Math.sin(t / 120) * Math.sin(t / 77);
+      for (const f of this.flames) {
+        const ph = f.userData.phase as number;
+        f.scale.set(1 + 0.06 * Math.sin(t / 260 + ph), 1 + 0.14 * Math.sin(t / 190 + ph * 1.7), 1 + 0.06 * Math.cos(t / 240 + ph));
+        f.rotation.set(0.07 * Math.sin(t / 410 + ph), 0, 0.09 * Math.sin(t / 330 + ph * 0.6));
+      }
       this.renderer.render(this.scene, this.camera);
     });
   }
@@ -235,10 +242,6 @@ export class GrillView {
     parG.add(parIn);
     root.add(parG);
     drawFrame(par, parIn, par.x0);
-    // handle on the front edge of the parrilla
-    const my = top - w * 0.4, mx = par.w / 2;
-    instanced(parIn, cyl(), [rodMatrix(V(mx - 60, my, D), V(mx - 60, my, D + 70), r), rodMatrix(V(mx + 60, my, D), V(mx + 60, my, D + 70), r),
-      rodMatrix(V(mx - 60 - r, my, D + 70), V(mx + 60 + r, my, D + 70), r)], rodMat);
     if (ach) drawFrame(ach, root, ach.x0);
 
     // hinges between the frames: barrels along z, near front and back
@@ -250,16 +253,20 @@ export class GrillView {
       angle(root, legLen, w, t, DOWN, a, l.z >= D ? V(0, 0, -1) : Z, V(lx, legLen, l.z));
     }
 
-    // --- hooks at the free end of the parrilla + chains up to the ceiling/hood ---
+    // --- U hooks welded on top of the free-end angle + chains up to the ceiling/hood ---
     if (d.chains) {
+      const { r: hr, leg } = GANCHO_U;
+      const hookZ = p.cadenas === 1 ? [D / 2] : [w + 40, D - w - 40];
+      const hookMs: THREE.Matrix4[] = [], chainMs: THREE.Matrix4[] = [];
       parG.updateMatrix(); parIn.updateMatrix();
-      const chainMs: THREE.Matrix4[] = [];
-      const hooks: THREE.Matrix4[] = [];
-      for (const z of [w / 2, D - w / 2]) {
-        const hookLocal = V(-12, top + 10, z);
-        hooks.push(new THREE.Matrix4().compose(hookLocal.clone().applyMatrix4(parIn.matrix).applyMatrix4(parG.matrix), new THREE.Quaternion().setFromAxisAngle(Y, Math.PI / 2), V(1.2, 1.2, 1.2)));
-        const a = hookLocal.applyMatrix4(parIn.matrix).applyMatrix4(parG.matrix);
-        const b = V(a.x, top + RANGOS.inclinacion[1] + CEILING, a.z);
+      const world = (v: THREE.Vector3) => v.applyMatrix4(parIn.matrix).applyMatrix4(parG.matrix);
+      for (const z of hookZ) {
+        hookMs.push(rodMatrix(V(w / 2, top, z - hr), V(w / 2, top + leg, z - hr), r), rodMatrix(V(w / 2, top, z + hr), V(w / 2, top + leg, z + hr), r));
+        const arc = new THREE.Mesh(new THREE.TorusGeometry(hr, r, 6, 16, Math.PI).rotateY(Math.PI / 2), rodMat);
+        arc.position.set(w / 2, top + leg, z);
+        parIn.add(arc);
+        const a = world(V(w / 2, top + leg + hr, z));
+        const b = V(a.x, top + 300 + CEILING, a.z);
         const dir = b.clone().sub(a), n = Math.max(1, Math.floor(dir.length() / 22));
         const q = new THREE.Quaternion().setFromUnitVectors(X, dir.clone().normalize());
         for (let i = 0; i < n; i++) {
@@ -267,36 +274,59 @@ export class GrillView {
           chainMs.push(new THREE.Matrix4().compose(a.clone().addScaledVector(dir, (i + 0.5) / n), q.clone().multiply(spin), V(1, 1, 1)));
         }
       }
-      const link = () => new THREE.TorusGeometry(8, 2.2, 6, 12).scale(1.4, 1, 1);
-      instanced(root, link(), chainMs, this.mats.chain);
-      instanced(root, new THREE.TorusGeometry(14, 4, 6, 14), hooks, rodMat);
+      instanced(parIn, cyl(), hookMs, rodMat);
+      instanced(root, new THREE.TorusGeometry(8, 2.2, 6, 12).scale(1.4, 1, 1), chainMs, this.mats.chain);
     }
 
-    // --- quemador (symbolic, not in the cut list yet): basket of vertical bars on the fire end ---
+    // --- quemador (symbolic, not in the cut list yet) on the fire end, open to the front (+z) ---
+    this.flames = [];
     if (p.quemador) {
-      const qx0 = -420, qx1 = -120, qz0 = D / 2 - 200, qz1 = D / 2 + 200, base = 130, top = 480, rq = 6;
+      const qx0 = -460, qx1 = -120, qz0 = D / 2 - 230, qz1 = D / 2 + 230, base = 140, qtop = 520, rq = 7, step = 45;
       const ms: THREE.Matrix4[] = [];
-      for (const [x, z] of [[qx0, qz0], [qx1, qz0], [qx0, qz1], [qx1, qz1]]) ms.push(rodMatrix(V(x, 0, z), V(x, top, z), rq)); // posts
-      for (let x = qx0 + 40; x < qx1; x += 40) for (const z of [qz0, qz1]) ms.push(rodMatrix(V(x, base, z), V(x, top, z), rq));
-      for (let z = qz0 + 40; z < qz1; z += 40) for (const x of [qx0, qx1]) ms.push(rodMatrix(V(x, base, z), V(x, top, z), rq));
-      for (let z = qz0; z <= qz1; z += 40) ms.push(rodMatrix(V(qx0, base, z), V(qx1, base, z), rq)); // basket floor
-      for (const y of [base, top]) {
-        ms.push(rodMatrix(V(qx0, y, qz0), V(qx1, y, qz0), rq), rodMatrix(V(qx0, y, qz1), V(qx1, y, qz1), rq));
-        ms.push(rodMatrix(V(qx0, y, qz0), V(qx0, y, qz1), rq), rodMatrix(V(qx1, y, qz0), V(qx1, y, qz1), rq));
+      for (const [x, z] of [[qx0, qz0], [qx1, qz0], [qx0, qz1], [qx1, qz1]]) ms.push(rodMatrix(V(x, 0, z), V(x, base, z), rq)); // legs
+      if (p.quemadorTipo === 'U') {
+        // back + two sides of vertical bars, front open; floor bars run front-back so logs sit lengthwise
+        for (let x = qx0; x <= qx1 + 1; x += step) ms.push(rodMatrix(V(x, base, qz0), V(x, qtop, qz0), rq));
+        for (let z = qz0 + step; z <= qz1 + 1; z += step) for (const x of [qx0, qx1]) ms.push(rodMatrix(V(x, base, z), V(x, qtop, z), rq));
+        for (let x = qx0; x <= qx1 + 1; x += step) ms.push(rodMatrix(V(x, base, qz0), V(x, base, qz1), rq));
+        for (const y of [base, qtop]) ms.push(rodMatrix(V(qx0, y, qz1), V(qx0, y, qz0), rq), rodMatrix(V(qx0, y, qz0), V(qx1, y, qz0), rq), rodMatrix(V(qx1, y, qz0), V(qx1, y, qz1), rq));
+      } else {
+        // V cradle: slanted bars from a narrow bottom out to the top rails, repeated front to back
+        const cx = (qx0 + qx1) / 2, half = 45;
+        for (let z = qz0; z <= qz1 + 1; z += step) ms.push(rodMatrix(V(cx - half, base, z), V(qx0, qtop, z), rq), rodMatrix(V(cx + half, base, z), V(qx1, qtop, z), rq));
+        for (const x of [cx - half, cx + half, qx0, qx1]) ms.push(rodMatrix(V(x, x === qx0 || x === qx1 ? qtop : base, qz0), V(x, x === qx0 || x === qx1 ? qtop : base, qz1), rq));
+        for (const x of [qx0, qx1]) for (const z of [qz0, qz1]) ms.push(rodMatrix(V(x, base, z), V(x, qtop, z), rq)); // corner posts
       }
       instanced(root, cyl(), ms, this.mats.angle);
-      for (let i = 0; i < 7; i++) { // logs + flames
-        if (i < 4) {
-          const lg = new THREE.Mesh(new THREE.CylinderGeometry(35, 40, 260, 8).rotateZ(Math.PI / 2).rotateY(rnd() * 0.6 - 0.3), this.mats.log);
-          lg.position.set((qx0 + qx1) / 2, base + 40 + (i % 2) * 60, qz0 + 80 + i * 70);
-          root.add(lg);
+
+      // logs lying lengthwise (front-back): you see the end grain from the front
+      const logMats = [this.mats.log, this.mats.endgrain, this.mats.endgrain];
+      const span = qx1 - qx0 - 80, nLogs = 4;
+      for (let i = 0; i < nLogs; i++) {
+        const rl = 34 + rnd() * 10, row = i < 3 ? 0 : 1;
+        const lx = row === 0 ? qx0 + 40 + rl + (i * (span - 2 * rl)) / 2 : (qx0 + qx1) / 2;
+        const lg = new THREE.Mesh(new THREE.CylinderGeometry(rl, rl + 4, 380, 10).rotateX(Math.PI / 2).rotateY(rnd() * 0.15 - 0.075), logMats);
+        lg.position.set(lx, base + rq + rl + row * 70, (qz0 + qz1) / 2 + 20);
+        root.add(lg);
+      }
+      // flowy flames: soft teardrops (outer orange, inner yellow), additive, swaying in the render loop
+      const prof = (R: number, H: number) => Array.from({ length: 14 }, (_, i) => {
+        const k = i / 13;
+        return new THREE.Vector2(R * Math.sin(Math.PI * Math.min(1, k * 1.15)) ** 0.8 * (1 - k) ** 0.45 + 0.01, k * H);
+      });
+      for (let i = 0; i < 6; i++) {
+        const R = 55 + rnd() * 35, H = 260 + rnd() * 200;
+        const fx = qx0 + 70 + rnd() * (qx1 - qx0 - 140), fz = qz0 + 90 + rnd() * (qz1 - qz0 - 180);
+        for (const [mat, k] of [[this.mats.flame, 1], [this.mats.flameCore, 0.55]] as const) {
+          const fl = new THREE.Mesh(new THREE.LatheGeometry(prof(R * k, H * k), 18), mat);
+          fl.position.set(fx, base + 70, fz);
+          fl.userData.phase = rnd() * 6.28;
+          root.add(fl);
+          this.flames.push(fl);
         }
-        const fl = new THREE.Mesh(new THREE.ConeGeometry(40 + rnd() * 30, 200 + rnd() * 220, 7), this.mats.flame);
-        fl.position.set(qx0 + 50 + rnd() * 200, base + 250, qz0 + 50 + rnd() * 300);
-        root.add(fl);
       }
       const fire = new THREE.PointLight('#fe8019', 3, 2.5, 2);
-      fire.position.set((qx0 + qx1) / 2, 350, D / 2);
+      fire.position.set((qx0 + qx1) / 2, 380, D / 2);
       root.add(fire);
     }
     return root;

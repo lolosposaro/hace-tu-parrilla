@@ -90,7 +90,7 @@ export function guide(d: Design): GuideSection[] {
       ? { title: '7. Patas, bisagras, ganchos y cadenas', steps: [
         `Patas: 4 de ${mm(d.legLen)} bajo las esquinas de la achurera (es la base fija). Puntear a escuadra y chequear en dos direcciones antes de cordonear.`,
         `Bisagras: apoyar parrilla y achurera boca arriba en la misma mesa, alineadas y con un separador de ${mm(d.hingeX! - par.w)} entre los dos marcos. Las 2 bisagras van en ese lado, cerca del frente y del fondo, con el eje bien alineado (si no, traba).`,
-        `Ganchos: 2 ganchos de varilla doblada en las esquinas de la punta libre de la parrilla (lado del fuego, ${fire}). De ahí cuelgan las cadenas.`,
+        `Ganchos U: ${d.p.cadenas === 1 ? '1 gancho en el medio' : '2 ganchos, uno cerca de cada esquina,'} de la punta libre de la parrilla (lado del fuego, ${fire}): varilla doblada en U invertida, las dos patitas soldadas arriba del ángulo. De ahí cuelga${d.p.cadenas === 1 ? ' la cadena' : 'n las cadenas'}.`,
         `Cadenas: del techo/campana a los ganchos, con un gancho S para elegir el eslabón. Lo normal es recta (0°) o 5-7° para cocinar más lento; este diseño: ${d.incl}° (la punta sube ${mm(d.lift)}).`,
         'Probar el movimiento antes de curar: tiene que subir y bajar sin trabar ni torcer la achurera.',
       ] }
