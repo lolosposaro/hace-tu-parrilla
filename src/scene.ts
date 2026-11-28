@@ -7,7 +7,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import type { Design } from './design';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-const X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), UP = Y, DOWN = V(0, -1, 0);
+const X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), DOWN = V(0, -1, 0);
 const S = 0.001; // mm -> m
 const CEILING = 1400; // mm above the grill where hanging chains are anchored (visual only)
 
@@ -180,7 +180,7 @@ export class GrillView {
       angle(g0, D - 2 * A2.w, A2.w, A2.t, Z, a, DOWN, V(x, hb, A2.w));
     }
 
-    // hojas: rim-up angle (vertical flange outside, rods resting on the bottom flange), hinge at the back
+    // hojas: 90° angle, flat face up and flange hanging outside (┌ ┐), rods welded under the top face; hinge at the back
     const rodMat = this.mats[p.material];
     const lift = THREE.MathUtils.degToRad(p.apertura);
     for (const h of d.hojas) {
@@ -189,18 +189,18 @@ export class GrillView {
       g.rotation.x = -lift;
       g0.add(g);
       const w1 = A1.w, t1 = A1.t, pw = h.w;
-      angle(g, pw, w1, t1, X, V(0, 0, -1), UP, V(0, 0, D));
-      angle(g, pw, w1, t1, X, Z, UP, V(0, 0, 0));
-      angle(g, D - 2 * w1, w1, t1, Z, X, UP, V(0, 0, w1));
-      angle(g, D - 2 * w1, w1, t1, Z, V(-1, 0, 0), UP, V(pw, 0, w1));
-      if (D >= 700) angle(g, pw - 2 * w1, w1, t1, X, Z, UP, V(w1, 0, D / 2 - w1 / 2));
+      angle(g, pw, w1, t1, X, V(0, 0, -1), DOWN, V(0, w1, D));
+      angle(g, pw, w1, t1, X, Z, DOWN, V(0, w1, 0));
+      angle(g, D - 2 * w1, w1, t1, Z, X, DOWN, V(0, w1, w1));
+      angle(g, D - 2 * w1, w1, t1, Z, V(-1, 0, 0), DOWN, V(pw, w1, w1));
+      if (D >= 700) angle(g, pw - 2 * w1, w1, t1, X, Z, DOWN, V(w1, w1, D / 2 - w1 / 2));
 
       const ms: THREE.Matrix4[] = [];
       for (const z of h.zones) {
         const rej = z.relleno === 'rejilla';
-        const y = t1 + (rej ? 3 * r : r);
+        const y = w1 - t1 - r; // touching the underside of the top face
         for (const x of z.rods) ms.push(rodMatrix(V(x, y, 5), V(x, y, D - 5), r));
-        for (const zz of z.cross) ms.push(rodMatrix(V(z.x0, t1 + r, zz), V(z.x1, t1 + r, zz), r));
+        for (const zz of z.cross) ms.push(rodMatrix(V(z.x0, y - 2 * r, zz), V(z.x1, y - 2 * r, zz), r));
       }
       // patitas (locators under the hoja) and front handle
       const pi = w1 + 8;

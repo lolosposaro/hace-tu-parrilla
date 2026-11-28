@@ -39,7 +39,7 @@ export const DEFAULTS: Params = {
   L: 1000, D: 600, altura: 120, hojas: 1,
   relleno: 'varilla', luz: 15,
   achurera: true, achAncho: 250, achRelleno: 'varilla', achLuz: 10,
-  material: 'liso', diametro: 8, anguloHoja: 'a1x18', anguloBastidor: 'a114x316',
+  material: 'liso', diametro: 8, anguloHoja: 'a1x316', anguloBastidor: 'a1x316',
   soporte: '4patas',
   stockVarilla: 6000, stockPerfil: 6000, kerf: 3, margen: 7,
   apertura: 0, inclinacion: 50,
@@ -85,8 +85,9 @@ export function computeDesign(p: Params, fmt: (mm: number) => string = mm => `${
   const zone0 = A1.w + EDGE;
   const ach = p.achurera ? Math.max(0, Math.min(p.achAncho, U - 60)) : 0;
   const anyRejilla = p.relleno === 'rejilla' || (ach > 0 && p.achRelleno === 'rejilla');
-  // hoja angle sits rim-up: rods rest on its bottom flange (t), not on top of it
-  const legRaw = p.altura - A2.w - A1.t - (anyRejilla ? 2 * d : d);
+  // hoja frame is a plain 90° angle, flat face up and flange hanging outside (┌ ┐); rods welded under the top face,
+  // so the cooking surface sits t below the frame top
+  const legRaw = p.altura - A2.w - (A1.w - A1.t);
   const legLen = Math.max(30, Math.round(legRaw));
   const hb = legLen + A2.w;
 
