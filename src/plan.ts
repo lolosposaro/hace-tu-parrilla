@@ -1,5 +1,5 @@
 // Cut plan: first-fit decreasing bin packing per profile (port of parrilla.py `pack`).
-import type { Design } from './design';
+import { DESPLEGADO, type Design, type SheetPiece } from './design';
 
 export interface Cut { label: string; len: number }
 export interface Bar { cuts: Cut[]; used: number }
@@ -35,4 +35,36 @@ export function plan(d: Design): ProfilePlan[] {
       buy: Math.max(bars.length, Math.ceil((metersMargin * 1000) / pr.stock)),
     };
   });
+}
+
+// --- metal desplegado: shelf packing of rectangles on a stock sheet ---
+export interface Placed { label: string; w: number; h: number; x: number; y: number }
+export interface SheetPlan { name: string; W: number; H: number; sheets: Placed[][]; m2: number; m2Margin: number; buy: number }
+
+// shortcut: simple shelf packing (rows), no rotation search; fine for a handful of grill-sized pieces.
+export function packSheets(items: SheetPiece[], W: number, H: number, kerf: number): Placed[][] {
+  const flat = items.flatMap(i => Array.from({ length: i.qty }, () => {
+    const [w, h] = i.w > W ? [i.h, i.w] : [i.w, i.h]; // turn it if it only fits sideways
+    return { label: i.label, w, h };
+  })).sort((a, b) => b.h - a.h || b.w - a.w);
+  const sheets: { placed: Placed[]; shelves: { y: number; h: number; x: number }[] }[] = [];
+  for (const c of flat) {
+    let done = false;
+    for (const sh of sheets) {
+      const shelf = sh.shelves.find(f => c.h <= f.h && f.x + c.w <= W);
+      if (shelf) { sh.placed.push({ ...c, x: shelf.x, y: shelf.y }); shelf.x += c.w + kerf; done = true; break; }
+      const top = sh.shelves.reduce((m, f) => Math.max(m, f.y + f.h + kerf), 0);
+      if (top + c.h <= H) { sh.shelves.push({ y: top, h: c.h, x: c.w + kerf }); sh.placed.push({ ...c, x: 0, y: top }); done = true; break; }
+    }
+    if (!done) sheets.push({ placed: [{ ...c, x: 0, y: 0 }], shelves: [{ y: 0, h: c.h, x: c.w + kerf }] });
+  }
+  return sheets.map(s => s.placed);
+}
+
+export function planSheets(d: Design): SheetPlan | null {
+  if (!d.sheets.length) return null;
+  const [W, H] = DESPLEGADO.sheet;
+  const m2 = d.sheets.reduce((s, x) => s + (x.w * x.h * x.qty) / 1e6, 0);
+  const sheets = packSheets(d.sheets, W, H, d.p.kerf);
+  return { name: DESPLEGADO.name, W, H, sheets, m2, m2Margin: m2 * (1 + d.p.margen / 100), buy: sheets.length };
 }

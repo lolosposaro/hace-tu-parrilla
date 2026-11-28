@@ -1,6 +1,6 @@
 // Taller tab (HTML), CSV and PDF exports.
 import { ANGLES, MATERIALS, heat, type Design } from './design';
-import type { Bar, ProfilePlan } from './plan';
+import { planSheets, type Bar, type ProfilePlan, type SheetPlan } from './plan';
 import * as u from './units';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
@@ -19,21 +19,27 @@ export function renderTaller(d: Design, res: ProfilePlan[]): string {
     <table class="bars"><tr><th>#</th><th>cortes</th><th class="n">sobra</th></tr>${r.bars.map((b, i) =>
       `<tr><td>${i + 1}</td><td>${esc(barSummary(b))}</td><td class="n">${u.len(r.stock - b.used)}</td></tr>`).join('')}</table>`).join('');
   const pieces = d.pieces.map(x => `<tr><td>${esc(d.profiles[x.profile].name)}</td><td>${esc(x.label)}</td><td class="n">${u.len(x.len)}</td><td class="n">${x.qty}</td></tr>`).join('');
+  const sp = planSheets(d);
+  const desp = sp ? `<h2>${esc(sp.name)} <span class="dim">· hoja ${u.len(sp.W)} × ${u.len(sp.H)} o fraccionado por m²</span></h2>
+  <table><tr><th>pieza</th><th class="n">medida</th><th class="n">cant</th></tr>${d.sheets.map(x =>
+    `<tr><td>${esc(x.label)}</td><td class="n">${u.len(x.w)} × ${u.len(x.h)}</td><td class="n">${x.qty}</td></tr>`).join('')}</table>
+  <p>Comprar <b class="hl">${sp.buy} hoja(s)</b> o fraccionado <b class="hl">${sp.m2Margin.toLocaleString('es-AR', { maximumFractionDigits: 2 })} m²</b> <span class="dim">(neto ${sp.m2.toLocaleString('es-AR', { maximumFractionDigits: 2 })} m² + margen)</span>. Se suelda abajo del marco, sobre las varillas de soporte.</p>` : '';
   const hw = d.hardware.map(h => `<tr><td>${esc(h.label)}</td><td class="n">${h.qty}</td><td>${esc(h.note)}</td></tr>`).join('');
   return `
   <div class="actions"><button data-act="csv">[c] descargar CSV</button><button data-act="pdf">[p] descargar PDF</button></div>
   <h2>Compra <span class="dim">· pérdida por corte ${u.len(d.p.kerf)} · margen ${d.p.margen}% · peso ≈ ${u.weight(kg)}</span></h2>
   <table><tr><th>perfil</th><th class="n">barra</th><th class="n">total</th><th class="n">+margen</th><th class="n">peso</th><th class="n">comprar</th></tr>${rows}</table>
-  <h2>Cortes por barra</h2>${bars}
+  <h2>Cortes por barra</h2>${bars}${desp}
   <h2>Piezas</h2><table><tr><th>perfil</th><th>pieza</th><th class="n">largo</th><th class="n">cant</th></tr>${pieces}</table>
   <h2>Ferretería</h2><table><tr><th>ítem</th><th class="n">cant</th><th>detalle</th></tr>${hw}</table>
   <p class="legal">Valores orientativos. Verificá medidas en el taller antes de cortar.</p>`;
 }
 
-export function toCsv(res: ProfilePlan[]): string {
+export function toCsv(res: ProfilePlan[], sp: SheetPlan | null = null): string {
   const q = (s: string) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
   const lines = ['perfil,barra,pieza,largo_mm,largo_in'];
   for (const r of res) r.bars.forEach((b, i) => b.cuts.forEach(c => lines.push([q(r.name), i + 1, q(c.label), c.len, q(u.inches(c.len))].join(','))));
+  sp?.sheets.forEach((sheet, i) => sheet.forEach(c => lines.push([q(sp.name), `hoja ${i + 1}`, q(c.label), `${c.w}x${c.h}`, q(`${u.inches(c.w)} x ${u.inches(c.h)}`)].join(','))));
   return lines.join('\n') + '\n';
 }
 
@@ -48,7 +54,7 @@ function save(blob: Blob, name: string) {
 const fname = (d: Design, ext: string) => `parrilla-${d.p.L}x${d.p.D}.${ext}`;
 
 export function downloadCsv(d: Design, res: ProfilePlan[]) {
-  save(new Blob(['﻿' + toCsv(res)], { type: 'text/csv;charset=utf-8' }), fname(d, 'csv'));
+  save(new Blob(['\ufeff' + toCsv(res, planSheets(d))], { type: 'text/csv;charset=utf-8' }), fname(d, 'csv'));
 }
 
 export async function downloadPdf(d: Design, res: ProfilePlan[], snapshot: string | null) {
@@ -65,8 +71,9 @@ export async function downloadPdf(d: Design, res: ProfilePlan[], snapshot: strin
   line('HACE TU PARRILLA', 16, 7);
   doc.setFont('courier', 'normal');
   line(`${u.len(p.L)} x ${u.len(p.D)} · ${p.hojas} hoja(s) · altura ${u.height(p.altura)} (${H.nivel.toLowerCase()})`, 10);
-  line(`${MATERIALS[p.material].name} Ø${u.len(p.diametro)} · ${p.relleno} luz ${u.len(p.luz)}` +
-    (p.achurera ? ` · achurera ${u.len(p.achAncho)} ${p.achRelleno} luz ${u.len(p.achLuz)}` : ''));
+  const fill = (r: string, luz: number) => (r === 'rejilla' ? 'metal desplegado 50x24' : `varilla luz ${u.len(luz)}`);
+  line(`${MATERIALS[p.material].name} Ø${u.len(p.diametro)} · ${fill(p.relleno, p.luz)}` +
+    (p.achurera ? ` · achurera ${u.len(p.achAncho)} ${fill(p.achRelleno, p.achLuz)}` : ''));
   line(`Hojas: ${ANGLES.find(a => a.id === p.anguloHoja)!.name} · Bastidor: ${ANGLES.find(a => a.id === p.anguloBastidor)!.name}`);
   line(`Soporte: ${p.soporte === '4patas' ? 'patas al piso' : '2 patas + cadena al techo'} · patas ${u.len(d.legLen)} · atrás ${u.height(p.inclinacion)} más alta`);
   y += 2;
@@ -81,6 +88,7 @@ export async function downloadPdf(d: Design, res: ProfilePlan[], snapshot: strin
     doc.rect(ox + h.x0 * s, oy, h.w * s, p.D * s);
     for (const z of h.zones) {
       for (const x of z.rods) doc.line(ox + (h.x0 + x) * s, oy + 5 * s, ox + (h.x0 + x) * s, oy + (p.D - 5) * s);
+      if (z.relleno === 'rejilla') { doc.setFillColor(225, 225, 225); doc.rect(ox + (h.x0 + z.x0) * s, oy + 5 * s, (z.x1 - z.x0) * s, d.rodLen * s, 'FD'); }
       for (const zz of z.cross) doc.line(ox + (h.x0 + z.x0) * s, oy + zz * s, ox + (h.x0 + z.x1) * s, oy + zz * s);
     }
   }
@@ -90,6 +98,8 @@ export async function downloadPdf(d: Design, res: ProfilePlan[], snapshot: strin
   doc.addPage(); y = 15;
   doc.setFont('courier', 'bold'); line('COMPRA', 12, 6); doc.setFont('courier', 'normal');
   for (const r of res) line(`${r.name}: ${r.buy} barra(s) de ${u.stock(r.stock)}  (${u.meters(r.meters)}, con margen ${u.meters(r.metersMargin)}, ${u.weight(r.kg)})`);
+  const sp = planSheets(d);
+  if (sp) line(`${sp.name}: ${sp.buy} hoja(s) de ${u.len(sp.W)} x ${u.len(sp.H)} o ${sp.m2Margin.toFixed(2)} m2 fraccionado · ${d.sheets.map(x => `${x.qty}x ${u.len(x.w)} x ${u.len(x.h)} (${x.label})`).join(', ')}`);
   for (const h of d.hardware) line(`${h.label}: ${h.qty}  (${h.note})`);
   y += 3;
   doc.setFont('courier', 'bold'); line('CORTES POR BARRA', 12, 6); doc.setFont('courier', 'normal');

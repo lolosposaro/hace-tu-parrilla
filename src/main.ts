@@ -14,7 +14,7 @@ const fmtRange = (unit: string, v: number) =>
 const optLabel = (l: Opt[1]) => (typeof l === 'function' ? l() : l);
 
 const yesNo: Opt[] = [[true, 'sí'], [false, 'no']];
-const relleno: Opt[] = [['varilla', 'varilla'], ['rejilla', 'rejilla']];
+const relleno: Opt[] = [['varilla', 'varilla'], ['rejilla', 'desplegado']];
 const luces: Opt[] = LUCES.map(v => [v, () => u.len(v)]);
 const angles: Opt[] = ANGLES.map(a => [a.id, a.short]);
 const stocks: Opt[] = [6000, 3000].map(v => [v, () => u.stock(v)]);
@@ -30,11 +30,11 @@ const PANELS: { title: string; ctls: Ctl[] }[] = [
   ] },
   { title: 'Parrilla', ctls: [
     { key: 'relleno', label: 'relleno', kind: 'opts', opts: relleno },
-    { key: 'luz', label: 'separación', kind: 'opts', opts: luces },
+    { key: 'luz', label: 'separación', kind: 'opts', opts: luces, show: p => p.relleno === 'varilla' },
     { key: 'achurera', label: 'achurera', kind: 'opts', opts: yesNo },
     { key: 'achAncho', label: '  ancho', kind: 'range', min: 150, max: 500, step: 10, unit: 'len', show: ach },
     { key: 'achRelleno', label: '  relleno', kind: 'opts', opts: relleno, show: ach },
-    { key: 'achLuz', label: '  separación', kind: 'opts', opts: luces, show: ach },
+    { key: 'achLuz', label: '  separación', kind: 'opts', opts: luces, show: p => p.achurera && p.achRelleno === 'varilla' },
     { key: 'apertura', label: 'abrir hojas', kind: 'range', min: 0, max: 60, step: 5, unit: '°' },
   ] },
   { title: 'Material', ctls: [

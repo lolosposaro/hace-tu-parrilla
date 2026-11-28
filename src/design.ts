@@ -23,6 +23,8 @@ export const DIAMETROS = [6, 8, 10, 12];
 export const LUCES = [10, 15, 20]; // the 3 jig spacings
 // shortcut: rule-of-thumb max free span per Ø, not a structural calc; replace with real deflection math if it matters.
 export const MAX_SPAN: Record<number, number> = { 6: 450, 8: 650, 10: 850, 12: 1050 };
+/** "Rejilla" = metal desplegado. 50×24 mm rhombus, 3.2 mm: the common grill/achurera mesh in UY (sold for parrillas). */
+export const DESPLEGADO = { name: 'Metal desplegado 50×24 · 3,2 mm', rombo: [50, 24], t: 3.2, sheet: [1500, 3000], soporte: 150 };
 
 export interface Params {
   L: number; D: number; altura: number; hojas: number;
@@ -38,14 +40,16 @@ export interface Params {
 export const DEFAULTS: Params = {
   L: 1000, D: 600, altura: 120, hojas: 1,
   relleno: 'varilla', luz: 15,
-  achurera: true, achAncho: 250, achRelleno: 'varilla', achLuz: 10,
+  achurera: true, achAncho: 250, achRelleno: 'rejilla', achLuz: 10,
   material: 'liso', diametro: 8, anguloHoja: 'a1x316', anguloBastidor: 'a1x316',
   soporte: '4patas',
   stockVarilla: 6000, stockPerfil: 6000, kerf: 3, margen: 7,
   apertura: 0, inclinacion: 50,
 };
 
+/** rods: cooking rods (x). cross: support rods under the desplegado sheet (z), only for 'rejilla'. */
 export interface Zone { kind: 'main' | 'ach'; x0: number; x1: number; relleno: Relleno; rods: number[]; cross: number[] }
+export interface SheetPiece { label: string; w: number; h: number; qty: number }
 export interface HojaLayout { x0: number; w: number; zones: Zone[] }
 export interface Piece { profile: string; label: string; len: number; qty: number }
 export interface Profile { name: string; kgm: number; stock: number }
@@ -55,7 +59,7 @@ export interface Design {
   p: Params; A1: Angle; A2: Angle;
   pw: number; rodLen: number; legLen: number; hb: number; legsX: number[]; frontOnly: boolean;
   hojas: HojaLayout[];
-  pieces: Piece[]; profiles: Record<string, Profile>; hardware: Hardware[]; warnings: string[];
+  pieces: Piece[]; sheets: SheetPiece[]; profiles: Record<string, Profile>; hardware: Hardware[]; warnings: string[];
 }
 
 export const angleById = (id: string) => ANGLES.find(a => a.id === id) ?? ANGLES[1];
@@ -84,7 +88,6 @@ export function computeDesign(p: Params, fmt: (mm: number) => string = mm => `${
   const U = pw - 2 * (A1.w + EDGE);
   const zone0 = A1.w + EDGE;
   const ach = p.achurera ? Math.max(0, Math.min(p.achAncho, U - 60)) : 0;
-  const anyRejilla = p.relleno === 'rejilla' || (ach > 0 && p.achRelleno === 'rejilla');
   // hoja frame is a plain 90° angle, flat face up and flange hanging outside (┌ ┐); rods welded under the top face,
   // so the cooking surface sits t below the frame top
   const legRaw = p.altura - A2.w - (A1.w - A1.t);
@@ -92,13 +95,12 @@ export function computeDesign(p: Params, fmt: (mm: number) => string = mm => `${
   const hb = legLen + A2.w;
 
   const fill = (kind: Zone['kind'], x0: number, x1: number, relleno: Relleno, luz: number): Zone => {
+    if (relleno === 'rejilla') {
+      const k = Math.max(1, Math.floor(rodLen / DESPLEGADO.soporte) - 1); // support rods under the sheet
+      return { kind, x0, x1, relleno, rods: [], cross: Array.from({ length: k }, (_, j) => 5 + ((j + 1) * rodLen) / (k + 1)) };
+    }
     const a = layout(x1 - x0, d, luz);
-    const c = relleno === 'rejilla' ? layout(rodLen, d, luz) : { k: 0, pitch: 0 };
-    return {
-      kind, x0, x1, relleno,
-      rods: Array.from({ length: a.k }, (_, j) => x0 + d / 2 + j * a.pitch),
-      cross: Array.from({ length: c.k }, (_, j) => 5 + d / 2 + j * c.pitch),
-    };
+    return { kind, x0, x1, relleno, rods: Array.from({ length: a.k }, (_, j) => x0 + d / 2 + j * a.pitch), cross: [] };
   };
   const hojas: HojaLayout[] = Array.from({ length: n }, (_, i) => {
     const last = i === n - 1 && ach > 0;
@@ -124,8 +126,8 @@ export function computeDesign(p: Params, fmt: (mm: number) => string = mm => `${
   const pieces: Piece[] = [
     { profile: 'rod', label: 'Varilla de cocción', len: rodLen, qty: count(main, z => z.rods.length) },
     { profile: 'rod', label: 'Varilla achurera', len: rodLen, qty: count(achz, z => z.rods.length) },
-    ...crossBy(main, 'Travesaño rejilla'),
-    ...crossBy(achz, 'Travesaño rejilla achurera'),
+    ...crossBy(main, 'Soporte desplegado'),
+    ...crossBy(achz, 'Soporte desplegado achurera'),
     { profile: 'rod', label: 'Patita de hoja', len: PATITA, qty: 4 * n },
     { profile: 'rod', label: 'Manija (doblar en U)', len: MANIJA, qty: n },
     { profile: 'rod', label: 'Gancho de colgar (doblar)', len: GANCHO, qty: frontOnly ? 2 : 0 },
@@ -137,6 +139,13 @@ export function computeDesign(p: Params, fmt: (mm: number) => string = mm => `${
     { profile: A2.id, label: frontOnly ? 'Patas' : 'Patas delanteras', len: legLen, qty: perSide },
     { profile: A2.id, label: 'Patas traseras', len: legLen + Math.round(p.inclinacion), qty: frontOnly ? 0 : perSide },
   ].filter(x => x.qty > 0);
+
+  const sheetBy = (zs: Zone[], label: string): SheetPiece[] => {
+    const m = new Map<number, number>();
+    for (const z of zs) if (z.relleno === 'rejilla') m.set(Math.round(z.x1 - z.x0), (m.get(Math.round(z.x1 - z.x0)) ?? 0) + 1);
+    return [...m].map(([w, qty]) => ({ label, w, h: rodLen, qty }));
+  };
+  const sheets = [...sheetBy(main, 'Metal desplegado'), ...sheetBy(achz, 'Metal desplegado achurera')];
 
   const angleKgm = (a: Angle) => ((2 * a.w - a.t) * a.t * 7850) / 1e6;
   const profiles: Record<string, Profile> = {
@@ -155,7 +164,7 @@ export function computeDesign(p: Params, fmt: (mm: number) => string = mm => `${
   ];
 
   const warnings: string[] = [];
-  if (rodLen > MAX_SPAN[d]) warnings.push(`Ø${d} en ${fmt(rodLen)} de largo puede flexar: subí el Ø o bajá el fondo.`);
+  if (hojas.some(h => h.zones.some(z => z.rods.length)) && rodLen > MAX_SPAN[d]) warnings.push(`Ø${d} en ${fmt(rodLen)} de largo puede flexar: subí el Ø o bajá el fondo.`);
   if (legRaw < 30) warnings.push(`Con estos perfiles la altura mínima real es ${fmt(Math.round(p.altura - legRaw + 30))}.`);
   if (p.achurera && ach < p.achAncho) warnings.push('La achurera es más ancha que la hoja: se achicó.');
   if (p.material === 'aletado') warnings.push('Hierro de construcción: quitale la calamina y curalo antes de cocinar.');
@@ -164,5 +173,5 @@ export function computeDesign(p: Params, fmt: (mm: number) => string = mm => `${
     if (x.len + p.kerf > s) warnings.push(`${x.label} (${fmt(x.len)}) no entra en la barra (${fmt(s)}).`);
   }
 
-  return { p, A1, A2, pw, rodLen, legLen, hb, legsX, frontOnly, hojas, pieces, profiles, hardware, warnings };
+  return { p, A1, A2, pw, rodLen, legLen, hb, legsX, frontOnly, hojas, pieces, sheets, profiles, hardware, warnings };
 }

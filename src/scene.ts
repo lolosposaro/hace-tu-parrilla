@@ -11,6 +11,19 @@ const X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), DOWN = V(0, -1, 0);
 const S = 0.001; // mm -> m
 const CEILING = 1400; // mm above the grill where hanging chains are anchored (visual only)
 
+/** One expanded-metal cell as an alpha mask; UVs are scaled so one tile = one 50×24 mm rhombus. */
+function rhombusTexture(): THREE.Texture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#000'; g.fillRect(0, 0, 64, 64);
+  g.strokeStyle = '#fff'; g.lineWidth = 8; g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(0, 32); g.lineTo(32, 0); g.lineTo(64, 32); g.lineTo(32, 64); g.closePath(); g.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
 export class GrillView {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
@@ -29,6 +42,7 @@ export class GrillView {
     hearth: new THREE.MeshStandardMaterial({ color: '#3a2620', roughness: 0.95 }),
     ash: new THREE.MeshStandardMaterial({ color: '#3f3b38', roughness: 1 }),
     ember: new THREE.MeshBasicMaterial({ color: '#ffffff' }),
+    desplegado: new THREE.MeshStandardMaterial({ color: '#242220', metalness: 0.55, roughness: 0.6, alphaMap: rhombusTexture(), alphaTest: 0.5, side: THREE.DoubleSide }),
   };
 
   constructor(host: HTMLElement) {
@@ -197,10 +211,18 @@ export class GrillView {
 
       const ms: THREE.Matrix4[] = [];
       for (const z of h.zones) {
-        const rej = z.relleno === 'rejilla';
-        const y = w1 - t1 - r; // touching the underside of the top face
+        const y = w1 - t1 - r; // rods touch the underside of the top face
         for (const x of z.rods) ms.push(rodMatrix(V(x, y, 5), V(x, y, D - 5), r));
-        for (const zz of z.cross) ms.push(rodMatrix(V(z.x0, y - 2 * r, zz), V(z.x1, y - 2 * r, zz), r));
+        if (z.relleno === 'rejilla') {
+          const w = z.x1 - z.x0, h = d.rodLen, ys = w1 - t1 - 1.6;
+          const geo = new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2);
+          const uv = geo.attributes.uv as THREE.BufferAttribute;
+          for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * w) / 50, (uv.getY(i) * h) / 24);
+          const sheet = new THREE.Mesh(geo, this.mats.desplegado);
+          sheet.position.set((z.x0 + z.x1) / 2, ys, 5 + h / 2);
+          g.add(sheet);
+          for (const zz of z.cross) ms.push(rodMatrix(V(z.x0, ys - 1.6 - r, zz), V(z.x1, ys - 1.6 - r, zz), r)); // supports under the sheet
+        }
       }
       // patitas (locators under the hoja) and front handle
       const pi = w1 + 8;
