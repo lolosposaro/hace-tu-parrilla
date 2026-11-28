@@ -278,55 +278,82 @@ export class GrillView {
       instanced(root, new THREE.TorusGeometry(8, 2.2, 6, 12).scale(1.4, 1, 1), chainMs, this.mats.chain);
     }
 
-    // --- quemador (symbolic, not in the cut list yet) on the fire end, open to the front (+z) ---
+    // --- quemador (symbolic, not in the cut list yet): long basket of bent rods on 4 splayed legs, beside the
+    //     parrilla on the fire end. Ribs (U = round, V = flared trapezoid) repeat front-back, joined by rails;
+    //     logs lie lengthwise (end grain to the front) and coals drop through onto the hearth below. ---
     this.flames = [];
     if (p.quemador) {
-      const qx0 = -460, qx1 = -120, qz0 = D / 2 - 230, qz1 = D / 2 + 230, base = 140, qtop = 520, rq = 7, step = 45;
-      const ms: THREE.Matrix4[] = [];
-      for (const [x, z] of [[qx0, qz0], [qx1, qz0], [qx0, qz1], [qx1, qz1]]) ms.push(rodMatrix(V(x, 0, z), V(x, base, z), rq)); // legs
-      if (p.quemadorTipo === 'U') {
-        // back + two sides of vertical bars, front open; floor bars run front-back so logs sit lengthwise
-        for (let x = qx0; x <= qx1 + 1; x += step) ms.push(rodMatrix(V(x, base, qz0), V(x, qtop, qz0), rq));
-        for (let z = qz0 + step; z <= qz1 + 1; z += step) for (const x of [qx0, qx1]) ms.push(rodMatrix(V(x, base, z), V(x, qtop, z), rq));
-        for (let x = qx0; x <= qx1 + 1; x += step) ms.push(rodMatrix(V(x, base, qz0), V(x, base, qz1), rq));
-        for (const y of [base, qtop]) ms.push(rodMatrix(V(qx0, y, qz1), V(qx0, y, qz0), rq), rodMatrix(V(qx0, y, qz0), V(qx1, y, qz0), rq), rodMatrix(V(qx1, y, qz0), V(qx1, y, qz1), rq));
-      } else {
-        // V cradle: slanted bars from a narrow bottom out to the top rails, repeated front to back
-        const cx = (qx0 + qx1) / 2, half = 45;
-        for (let z = qz0; z <= qz1 + 1; z += step) ms.push(rodMatrix(V(cx - half, base, z), V(qx0, qtop, z), rq), rodMatrix(V(cx + half, base, z), V(qx1, qtop, z), rq));
-        for (const x of [cx - half, cx + half, qx0, qx1]) ms.push(rodMatrix(V(x, x === qx0 || x === qx1 ? qtop : base, qz0), V(x, x === qx0 || x === qx1 ? qtop : base, qz1), rq));
-        for (const x of [qx0, qx1]) for (const z of [qz0, qz1]) ms.push(rodMatrix(V(x, base, z), V(x, qtop, z), rq)); // corner posts
-      }
-      instanced(root, cyl(), ms, this.mats.angle);
+      const cx = -300, base = p.quemadorAltura, rq = 5, len = Math.min(560, Math.max(300, D * 0.8)); // Ø10 construcción, the minimum for a quemador
+      const z0 = D / 2 - len / 2, nRib = Math.round(len / 65) + 1, kind = p.quemadorTipo;
+      const H = 320, R = 170, W = 160, VB = 60, VT = 185;
+      const rib = kind === 'U'
+        ? [V(-R, H, 0), ...Array.from({ length: 13 }, (_, i) => { const a = Math.PI * (1 + i / 12); return V(R * Math.cos(a), R + R * Math.sin(a), 0); }), V(R, H, 0)]
+        : kind === 'V' ? [V(-VT, H, 0), V(-VB, 0, 0), V(VB, 0, 0), V(VT, H, 0)] : [V(-W, H, 0), V(-W, 0, 0), V(W, 0, 0), V(W, H, 0)];
+      // inner half-width of the basket at height y (for fitting the logs)
+      const hw = (y: number) => kind === 'U' ? (y >= R ? R : Math.sqrt(Math.max(0, R * R - (R - y) ** 2))) : kind === 'V' ? VB + ((VT - VB) * y) / H : W;
+      const rodMat = this.mats.aletado;
+      const ribGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rib, false, 'catmullrom', 0.05), 48, rq, 6);
+      const ribMs = Array.from({ length: nRib }, (_, i) => new THREE.Matrix4().makeTranslation(cx, base, z0 + (i * len) / (nRib - 1)));
+      instanced(root, ribGeo, ribMs, rodMat);
+      // rails along the basket (every rib welded to them: nothing loose) and 4 legs splayed out to the floor
+      const rails = kind === 'U' ? [V(-R, H, 0), V(R, H, 0), V(-R * 0.7, R - R * 0.714, 0), V(R * 0.7, R - R * 0.714, 0), V(0, 0, 0)]
+        : kind === 'V' ? [V(-VT, H, 0), V(VT, H, 0), V(-VB, 0, 0), V(VB, 0, 0)] : [V(-W, H, 0), V(W, H, 0), V(-W, 0, 0), V(W, 0, 0), V(0, 0, 0)];
+      const foot = kind === 'U' ? R * 0.7 : kind === 'V' ? VB : W, footY = kind === 'U' ? R - R * 0.714 : 0;
+      const ms = rails.map(v => rodMatrix(V(cx + v.x, base + v.y, z0 - 15), V(cx + v.x, base + v.y, z0 + len + 15), rq));
+      for (const sx of [-1, 1]) for (const [z, sz] of [[z0, -1], [z0 + len, 1]]) ms.push(rodMatrix(V(cx + sx * foot, base + footY, z), V(cx + sx * (foot + 50), 0, z + sz * 40), rq));
+      instanced(root, cyl(), ms, rodMat);
 
-      // logs lying lengthwise (front-back): you see the end grain from the front
+      // logs lengthwise (end grain to the front), fitted row by row to the basket shape, with air gaps so it breathes
       const logMats = [this.mats.log, this.mats.endgrain, this.mats.endgrain];
-      const span = qx1 - qx0 - 80, nLogs = 4;
-      for (let i = 0; i < nLogs; i++) {
-        const rl = 34 + rnd() * 10, row = i < 3 ? 0 : 1;
-        const lx = row === 0 ? qx0 + 40 + rl + (i * (span - 2 * rl)) / 2 : (qx0 + qx1) / 2;
-        const lg = new THREE.Mesh(new THREE.CylinderGeometry(rl, rl + 4, 380, 10).rotateX(Math.PI / 2).rotateY(rnd() * 0.15 - 0.075), logMats);
-        lg.position.set(lx, base + rq + rl + row * 70, (qz0 + qz1) / 2 + 20);
+      const lr = 36, gap = 30, pitch = 2 * lr + gap, logs: { x: number; y: number; r: number; row: number }[] = [];
+      let y = lr + rq + 2, row = 0, prevN = 0;
+      while (logs.length < 6 && y < H - lr) {
+        const room = Math.min(hw(y - lr * 0.7), hw(y)) - lr - rq - 4; // free half-width for log centres
+        if (room < 0) { y += 8; continue; }
+        let n = Math.min(6 - logs.length, Math.floor((2 * room) / pitch) + 1);
+        if (n === prevN && n > 1) n--; // stagger over the gaps below
+        for (let i = 0; i < n; i++) logs.push({ x: (i - (n - 1) / 2) * pitch + rnd() * 8 - 4, y: base + y, r: lr - 3 + rnd() * 6, row });
+        prevN = n; row++; y += 2 * lr + 12; // small vertical gap too: the fire has to breathe
+      }
+      for (const l of logs) {
+        const lg = new THREE.Mesh(new THREE.CylinderGeometry(l.r, l.r + 3, len + 40, 10).rotateX(Math.PI / 2).rotateY(rnd() * 0.08 - 0.04), logMats);
+        lg.position.set(cx + l.x, l.y, D / 2 + 15);
         root.add(lg);
       }
-      // flowy flames: soft teardrops (outer orange, inner yellow), additive, swaying in the render loop
+      // flowy flames out of every log: big ones on top, smaller licks from the lower logs
       const prof = (R: number, H: number) => Array.from({ length: 14 }, (_, i) => {
         const k = i / 13;
         return new THREE.Vector2(R * Math.sin(Math.PI * Math.min(1, k * 1.15)) ** 0.8 * (1 - k) ** 0.45 + 0.01, k * H);
       });
-      for (let i = 0; i < 6; i++) {
-        const R = 55 + rnd() * 35, H = 260 + rnd() * 200;
-        const fx = qx0 + 70 + rnd() * (qx1 - qx0 - 140), fz = qz0 + 90 + rnd() * (qz1 - qz0 - 180);
-        for (const [mat, k] of [[this.mats.flame, 1], [this.mats.flameCore, 0.55]] as const) {
-          const fl = new THREE.Mesh(new THREE.LatheGeometry(prof(R * k, H * k), 18), mat);
-          fl.position.set(fx, base + 70, fz);
-          fl.userData.phase = rnd() * 6.28;
-          root.add(fl);
-          this.flames.push(fl);
+      for (const l of logs) {
+        const top = l.row === row - 1, size = 0.55 + (0.45 * l.row) / Math.max(1, row - 1), n = top ? 3 : 2;
+        const out = top ? 0 : Math.sign(l.x) * l.r * 0.7; // lower logs burn on their exposed side
+        for (let j = 0; j < n; j++) {
+          const Rf = (45 + rnd() * 25) * Math.max(0.7, size), Hf = (240 + rnd() * 200) * size;
+          const fz = z0 + 60 + ((j + 0.3 + rnd() * 0.4) * (len - 120)) / n;
+          for (const [mat, k] of [[this.mats.flame, 1], [this.mats.flameCore, 0.55]] as const) {
+            const fl = new THREE.Mesh(new THREE.LatheGeometry(prof(Rf * k, Hf * k), 18), mat);
+            fl.position.set(cx + l.x + out + rnd() * 20 - 10, l.y + l.r * 0.4, fz);
+            fl.userData.phase = rnd() * 6.28;
+            root.add(fl);
+            this.flames.push(fl);
+          }
         }
       }
+      // coals that dropped through the basket
+      const coalMs: THREE.Matrix4[] = [], coalCols: string[] = [];
+      for (let i = 0; i < 120; i++) {
+        const s = 12 + rnd() * 26;
+        o.position.set(cx + (rnd() - 0.5) * 380, 3 + s * 0.25, z0 + rnd() * len);
+        o.rotation.set(rnd(), rnd() * 3, rnd());
+        o.scale.set(s, s * 0.55, s * 0.8);
+        o.updateMatrix(); coalMs.push(o.matrix.clone());
+        coalCols.push(['#fe8019', '#fb4934', '#fabd2f', '#d65d0e', '#3c3836'][Math.floor(rnd() * 5)]);
+      }
+      const coals = instanced(root, new THREE.BoxGeometry(1, 1, 1), coalMs, this.mats.ember);
+      coalCols.forEach((c, i) => coals!.setColorAt(i, col.set(c)));
       const fire = new THREE.PointLight('#fe8019', 3, 2.5, 2);
-      fire.position.set((qx0 + qx1) / 2, 380, D / 2);
+      fire.position.set(cx, base + 380, D / 2);
       root.add(fire);
     }
     return root;

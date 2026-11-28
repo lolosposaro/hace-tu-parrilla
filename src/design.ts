@@ -11,7 +11,7 @@ export type Relleno = 'varilla' | 'rejilla';
 export type Soporte = 'cadenas' | '4patas';
 export type Lado = 'izq' | 'der';
 /** Fire basket shape: 'U' = vertical bars back + sides, open front; 'V' = two slanted walls forming a cradle. */
-export type Quemador = 'U' | 'V';
+export type Quemador = 'U' | 'V' | 'recto';
 
 export interface Angle { id: string; name: string; short: string; w: number; t: number }
 export const ANGLES: Angle[] = [
@@ -36,7 +36,7 @@ export const MAX_SPAN: Record<number, number> = { 6: 450, 8: 650, 10: 850, 12: 1
 export const DESPLEGADO = { name: 'Metal desplegado 50×24 · 3,2 mm', rombo: [50, 24], t: 3.2, sheet: [1500, 3000], soporte: 150 };
 export const MITER = '(inglete 45°)';
 /** Validated with Lolo (2026-11-28): height over the coals and how much the chains may lift the parrilla. */
-export const RANGOS = { altura: [80, 200], inclinacion: [0, 10] } as const; // inclinación in degrees: usually flat or 5–7°
+export const RANGOS = { altura: [80, 200], inclinacion: [0, 10], quemadorAltura: [80, 300] } as const; // inclinación in degrees: usually flat or 5–7°
 export const HINGE_GAP = 5; // mm between the two frames when hinged
 
 export interface Params {
@@ -44,7 +44,7 @@ export interface Params {
   relleno: Relleno; luz: number;
   achurera: boolean; achAncho: number; achRelleno: Relleno; achLuz: number;
   material: Material; diametro: number; angulo: string;
-  soporte: Soporte; ladoFuego: Lado; quemador: boolean; quemadorTipo: Quemador;
+  soporte: Soporte; ladoFuego: Lado; quemador: boolean; quemadorTipo: Quemador; quemadorAltura: number;
   cadenas: 1 | 2; // chains hanging the parrilla: one in the middle or one per corner
   stockVarilla: number; stockPerfil: number; kerf: number; margen: number;
   inclinacion: number; // degrees the chains lift the parrilla around the hinge; always 0 with '4patas'
@@ -55,7 +55,7 @@ export const DEFAULTS: Params = {
   relleno: 'varilla', luz: 15,
   achurera: true, achAncho: 300, achRelleno: 'rejilla', achLuz: 10,
   material: 'liso', diametro: 8, angulo: 'a1x316',
-  soporte: 'cadenas', ladoFuego: 'izq', quemador: true, quemadorTipo: 'U', cadenas: 2,
+  soporte: 'cadenas', ladoFuego: 'izq', quemador: true, quemadorTipo: 'U', quemadorAltura: 150, cadenas: 2,
   stockVarilla: 6000, stockPerfil: 6000, kerf: 3, margen: 7,
   inclinacion: 0,
 };
