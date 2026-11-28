@@ -75,7 +75,8 @@ export async function downloadPdf(d: Design, res: ProfilePlan[], snapshot: strin
   line(`${MATERIALS[p.material].name} Ø${u.len(p.diametro)} · ${fill(p.relleno, p.luz)}` +
     (p.achurera ? ` · achurera ${u.len(p.achAncho)} ${fill(p.achRelleno, p.achLuz)}` : ''));
   line(`Hojas: ${ANGLES.find(a => a.id === p.anguloHoja)!.name} · Bastidor: ${ANGLES.find(a => a.id === p.anguloBastidor)!.name}`);
-  line(`Soporte: ${p.soporte === '4patas' ? 'patas al piso' : '2 patas + cadena al techo'} · patas ${u.len(d.legLen)} · atrás ${u.height(p.inclinacion)} más alta`);
+  line(`Soporte: ${p.soporte === '4patas' ? `4 patas · atrás ${u.height(p.inclinacion)} más alta` : `patas del lado achurera + cadena del lado del fuego (${p.ladoFuego === 'izq' ? 'izquierda' : 'derecha'}) · lado fuego ${u.height(p.inclinacion)} más alto`} · patas ${u.len(d.legLen)}`);
+  line('Marcos con inglete a 45° en las 4 esquinas (como marco de foto). Varillas y desplegado soldados abajo de la cara superior.');
   y += 2;
   if (snapshot) { doc.addImage(snapshot, 'JPEG', 15, y, 180, 100); y += 104; }
 

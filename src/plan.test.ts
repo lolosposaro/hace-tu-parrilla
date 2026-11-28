@@ -69,14 +69,14 @@ describe('computeDesign()', () => {
     }
   });
 
-  it('2 patas + ganchos: legs only in front', () => {
+  it('patas + cadena: 2 legs on the achurera end, chains on the fire end', () => {
     const d = computeDesign({ ...DEFAULTS, soporte: '2patas' });
-    expect(d.pieces.find(x => x.label === 'Patas')!.qty).toBe(2);
+    expect(d.pieces.find(x => x.label === 'Patas (lado achurera)')!.qty).toBe(2);
     expect(d.hardware.some(h => h.label === 'Cadena de colgar')).toBe(true);
   });
 
   it('4 patas: back legs longer by the inclination', () => {
-    const d = computeDesign({ ...DEFAULTS, inclinacion: 80 });
+    const d = computeDesign({ ...DEFAULTS, soporte: '4patas', inclinacion: 80 });
     const front = d.pieces.find(x => x.label === 'Patas delanteras')!, back = d.pieces.find(x => x.label === 'Patas traseras')!;
     expect(back.len - front.len).toBe(80);
     expect(front.qty).toBe(back.qty);
@@ -114,5 +114,23 @@ describe('metal desplegado', () => {
 
   it('no desplegado when everything is varilla', () => {
     expect(planSheets(computeDesign({ ...DEFAULTS, achRelleno: 'varilla' }))).toBeNull();
+  });
+});
+
+describe('marcos', () => {
+  it('frames are mitered at outer length; divider only with achurera', () => {
+    const d = computeDesign(DEFAULTS);
+    expect(d.pieces.find(x => x.label.startsWith('Hoja · laterales'))!.len).toBe(DEFAULTS.D);
+    expect(d.pieces.filter(x => x.label.includes('inglete 45°')).length).toBe(4);
+    expect(d.pieces.find(x => x.label === 'Hoja · divisor achurera')!.qty).toBe(1);
+    expect(computeDesign({ ...DEFAULTS, achurera: false }).pieces.some(x => x.label === 'Hoja · divisor achurera')).toBe(false);
+  });
+
+  it('desplegado sheet overlaps the frame/divider flanges so it can be welded', () => {
+    const d = computeDesign(DEFAULTS);
+    const h = d.hojas[0], z = h.zones.find(z => z.kind === 'ach')!;
+    expect(z.sheet![0]).toBeLessThan(h.div! + d.A1.w); // under the divider top flange
+    expect(z.sheet![1]).toBeGreaterThan(h.w - d.A1.w); // under the outer frame flange
+    expect(z.sheet![1]).toBeLessThanOrEqual(h.w);
   });
 });
