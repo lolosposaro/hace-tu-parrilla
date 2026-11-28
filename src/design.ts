@@ -30,6 +30,8 @@ export const MATERIALS: Record<Material, { name: string; rod: string; density: n
 };
 export const DIAMETROS = [6, 8, 10, 12];
 export const LUCES = [10, 15, 20]; // the 3 jig spacings
+/** Quemador rod Ø: always acero dulce / construcción, Ø10 is the minimum that survives the fire (Lolo: "más grueso"). */
+export const QUEMADOR_DIAMETROS = [10, 12, 16];
 // shortcut: rule-of-thumb max free span per Ø, not a structural calc; replace with real deflection math if it matters.
 export const MAX_SPAN: Record<number, number> = { 6: 450, 8: 650, 10: 850, 12: 1050 };
 /** "Rejilla" = metal desplegado. 50×24 mm rhombus, 3.2 mm: the common grill/achurera mesh in UY (sold for parrillas). */
@@ -45,7 +47,7 @@ export interface Params {
   relleno: Relleno; luz: number;
   achurera: boolean; achAncho: number; achRelleno: Relleno; achLuz: number;
   material: Material; diametro: number; angulo: string;
-  soporte: Soporte; ladoFuego: Lado; quemador: boolean; quemadorTipo: Quemador; quemadorAltura: number;
+  soporte: Soporte; ladoFuego: Lado; quemador: boolean; quemadorTipo: Quemador; quemadorAltura: number; quemadorDiametro: number;
   cadenas: 1 | 2; // chains hanging the parrilla: one in the middle or one per corner
   stockVarilla: number; stockPerfil: number; kerf: number; margen: number;
   inclinacion: number; // degrees the chains lift the parrilla around the hinge; always 0 with '4patas'
@@ -56,7 +58,7 @@ export const DEFAULTS: Params = {
   relleno: 'varilla', luz: 15,
   achurera: true, achAncho: 300, achRelleno: 'rejilla', achLuz: 10,
   material: 'liso', diametro: 8, angulo: 'a1x316',
-  soporte: 'cadenas', ladoFuego: 'izq', quemador: true, quemadorTipo: 'U', quemadorAltura: 150, cadenas: 2,
+  soporte: 'cadenas', ladoFuego: 'izq', quemador: true, quemadorTipo: 'U', quemadorAltura: 150, quemadorDiametro: 12, cadenas: 2,
   stockVarilla: 6000, stockPerfil: 6000, kerf: 3, margen: 7,
   inclinacion: 0,
 };
