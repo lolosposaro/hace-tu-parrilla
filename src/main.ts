@@ -82,9 +82,9 @@ PANELS.forEach((panel, pi) => {
         sync: () => { const v = params[ctl.key] as number; input.value = String(v); out.textContent = fmtRange(ctl.unit, v); },
       };
     } else {
-      const btns = ctl.opts.map(([v, label]) => {
+      const btns = ctl.opts.map(([v]) => {
         const b = document.createElement('button');
-                b.tabIndex = -1;
+        b.tabIndex = -1;
         b.addEventListener('click', () => { set(ctl.key, v); el.focus({ preventScroll: true }); });
         c.appendChild(b);
         return b;

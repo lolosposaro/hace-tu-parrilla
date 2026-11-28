@@ -36,10 +36,22 @@ referencia/     script Python original + cortes.csv (fixture de los tests)
 ```bash
 npm ci
 npm run dev     # http://localhost:5173/hace-tu-parrilla/
+npm run lint
+npm run typecheck
 npm test        # vitest: el packer da exactamente lo mismo que referencia/cortes.csv
 npm run build
 ```
 
-Cada push a `main` corre tests + build y publica en GitHub Pages (`.github/workflows/pages.yml`). Los PRs corren tests + build sin publicar.
+## CI/CD
+
+| Workflow | Cuándo | Qué hace |
+|---|---|---|
+| `ci.yml` | cada PR y push a `main` | lint (ESLint) + typecheck + tests + build. Es el check requerido **`check`**. |
+| `preview.yml` | cada PR | publica un preview en `/hace-tu-parrilla/pr-preview/pr-<N>/` y lo comenta en el PR; se borra al cerrar. |
+| `deploy.yml` | push a `main` | build y publica en la rama `gh-pages` (GitHub Pages). |
+| `release.yml` | push a `main` | release-please: PR de release con `CHANGELOG.md`; al mergearlo crea el tag `vX.Y.Z`. |
+| `dependabot.yml` + `dependabot-automerge.yml` | semanal | updates agrupados; patch/minor se mergean solos cuando pasa `check`. |
+
+`main` está protegida: todo entra por PR con `check` en verde. Los PRs usan **auto-merge (squash)** y títulos [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `ci:`…) para el changelog.
 
 > Valores orientativos. Verificá medidas antes de cortar y soldar.
