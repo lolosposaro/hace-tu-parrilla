@@ -74,3 +74,13 @@ describe('computeDesign()', () => {
     expect(d.hardware.some(h => h.label === 'Cadena de colgar')).toBe(true);
   });
 });
+
+import { inches } from './units';
+describe('inches()', () => {
+  it('rounds to 1/16 and reduces', () => {
+    expect(inches(25.4)).toBe('1"');
+    expect(inches(6)).toBe('1/4"');
+    expect(inches(8)).toBe('5/16"');
+    expect(inches(1000)).toBe('39 3/8"');
+  });
+});

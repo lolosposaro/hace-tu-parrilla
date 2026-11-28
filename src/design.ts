@@ -75,7 +75,7 @@ export function heat(alturaMm: number) {
 
 const EDGE = 5, GAP_HOJAS = 5, POSTE = 600, PATITA = 40, MANIJA = 400, GANCHO = 200;
 
-export function computeDesign(p: Params): Design {
+export function computeDesign(p: Params, fmt: (mm: number) => string = mm => `${mm} mm`): Design {
   const n = p.hojas, d = p.diametro;
   const A1 = angleById(p.anguloHoja), A2 = angleById(p.anguloBastidor);
   const pw = (p.L - GAP_HOJAS * (n - 1)) / n;
@@ -153,13 +153,13 @@ export function computeDesign(p: Params): Design {
   ];
 
   const warnings: string[] = [];
-  if (rodLen > MAX_SPAN[d]) warnings.push(`Ø${d} en ${rodLen} mm de largo puede flexar: subí el Ø o bajá el fondo.`);
-  if (legRaw < 30) warnings.push(`Con estos perfiles la altura mínima real es ${Math.round(p.altura - legRaw + 30) / 10} cm.`);
+  if (rodLen > MAX_SPAN[d]) warnings.push(`Ø${d} en ${fmt(rodLen)} de largo puede flexar: subí el Ø o bajá el fondo.`);
+  if (legRaw < 30) warnings.push(`Con estos perfiles la altura mínima real es ${fmt(Math.round(p.altura - legRaw + 30))}.`);
   if (p.achurera && ach < p.achAncho) warnings.push('La achurera es más ancha que la hoja: se achicó.');
   if (p.material === 'aletado') warnings.push('Hierro de construcción: quitale la calamina y curalo antes de cocinar.');
   for (const x of pieces) {
     const s = profiles[x.profile].stock;
-    if (x.len + p.kerf > s) warnings.push(`${x.label} (${x.len} mm) no entra en barra de ${s / 1000} m.`);
+    if (x.len + p.kerf > s) warnings.push(`${x.label} (${fmt(x.len)}) no entra en la barra (${fmt(s)}).`);
   }
 
   return { p, A1, A2, pw, rodLen, legLen, hb, legsX, frontOnly, hojas, pieces, profiles, hardware, warnings };
