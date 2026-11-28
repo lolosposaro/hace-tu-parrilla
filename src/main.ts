@@ -1,5 +1,5 @@
 import './style.css';
-import { ANGLES, DEFAULTS, DIAMETROS, LUCES, MATERIALS, RANGOS, computeDesign, heat, type Params } from './design';
+import { ANGLES, DEFAULTS, DIAMETROS, LUCES, MATERIALS, QUEMADOR_DIAMETROS, RANGOS, computeDesign, heat, type Params } from './design';
 import { plan } from './plan';
 import { downloadCsv, downloadPdf, renderTaller } from './export';
 import type { GrillView } from './scene';
@@ -47,6 +47,7 @@ const PANELS: { title: string; ctls: Ctl[] }[] = [
     { key: 'quemador', label: 'quemador', kind: 'opts', opts: yesNo },
     { key: 'quemadorTipo', label: '  forma', kind: 'opts', opts: [['U', 'U'], ['V', 'V'], ['recto', 'recto']], show: p => p.quemador },
     { key: 'quemadorAltura', label: '  alto piso', kind: 'range', min: RANGOS.quemadorAltura[0], max: RANGOS.quemadorAltura[1], step: 10, unit: 'altura', show: p => p.quemador },
+    { key: 'quemadorDiametro', label: '  diámetro', kind: 'opts', opts: QUEMADOR_DIAMETROS.map(v => [v, () => `Ø${u.len(v)}`]), show: p => p.quemador },
   ] },
   { title: 'Compra', ctls: [
     { key: 'stockVarilla', label: 'barra varilla', kind: 'opts', opts: stocks },

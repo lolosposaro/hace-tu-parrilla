@@ -292,7 +292,7 @@ export class GrillView {
     //     logs lie lengthwise (end grain to the front) and coals drop through onto the hearth below. ---
     this.flames = [];
     if (p.quemador) {
-      const cx = -300, base = p.quemadorAltura, rq = 5, len = Math.min(560, Math.max(300, D * 0.8)); // Ø10 construcción, the minimum for a quemador
+      const cx = -300, base = p.quemadorAltura, rq = p.quemadorDiametro / 2, len = Math.min(560, Math.max(300, D * 0.8));
       const z0 = D / 2 - len / 2, nRib = Math.round(len / 65) + 1, kind = p.quemadorTipo;
       const H = 320, R = 170, W = 160, VB = 60, VT = 185;
       const rib = kind === 'U'
