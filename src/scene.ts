@@ -300,7 +300,7 @@ export class GrillView {
         : kind === 'V' ? [V(-VT, H, 0), V(-VB, 0, 0), V(VB, 0, 0), V(VT, H, 0)] : [V(-W, H, 0), V(-W, 0, 0), V(W, 0, 0), V(W, H, 0)];
       // inner half-width of the basket at height y (for fitting the logs)
       const hw = (y: number) => kind === 'U' ? (y >= R ? R : Math.sqrt(Math.max(0, R * R - (R - y) ** 2))) : kind === 'V' ? VB + ((VT - VB) * y) / H : W;
-      const rodMat = this.mats.aletado;
+      const rodMat = this.mats.liso; // round acero dulce, like every quemador
       const ribGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rib, false, 'catmullrom', 0.05), 48, rq, 6);
       const ribMs = Array.from({ length: nRib }, (_, i) => new THREE.Matrix4().makeTranslation(cx, base, z0 + (i * len) / (nRib - 1)));
       instanced(root, ribGeo, ribMs, rodMat);
