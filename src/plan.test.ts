@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DEFAULTS, DIAMETROS, RANGOS, computeDesign, layout } from './design';
+import { DEFAULTS, DIAMETROS, HINGE_GAP, RANGOS, computeDesign, layout } from './design';
 import { pack, packSheets, plan, planSheets } from './plan';
 import { inches } from './units';
 import { guide, tackOrder } from './guide';
@@ -77,7 +77,7 @@ describe('computeDesign()', () => {
       const d = computeDesign({ ...DEFAULTS, soporte });
       const [par, ach] = d.frames;
       expect(ach.x0 + ach.w).toBe(DEFAULTS.L);
-      expect(ach.x0 - (par.x0 + par.w)).toBe(soporte === 'cadenas' ? 5 : 0);
+      expect(ach.x0 - (par.x0 + par.w)).toBe(soporte === 'cadenas' ? HINGE_GAP : 0);
     }
   });
 });

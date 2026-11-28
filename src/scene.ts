@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { GANCHO_U, type Design } from './design';
+import { BISAGRA, GANCHO_U, type Design } from './design';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), DOWN = V(0, -1, 0);
@@ -38,6 +38,7 @@ export class GrillView {
     liso: new THREE.MeshStandardMaterial({ color: '#2a2827', metalness: 0.6, roughness: 0.5 }),
     aletado: new THREE.MeshStandardMaterial({ color: '#2e2520', metalness: 0.4, roughness: 0.85 }),
     inox: new THREE.MeshStandardMaterial({ color: '#d8d8d8', metalness: 1, roughness: 0.15 }),
+    hinge: new THREE.MeshStandardMaterial({ color: '#7a726a', metalness: 0.8, roughness: 0.35 }), // raw machined steel, stands out from the black frame
     chain: new THREE.MeshStandardMaterial({ color: '#3a3836', metalness: 0.7, roughness: 0.5 }),
     hearth: new THREE.MeshStandardMaterial({ color: '#3a2620', roughness: 0.95 }),
     ash: new THREE.MeshStandardMaterial({ color: '#3f3b38', roughness: 1 }),
@@ -212,7 +213,7 @@ export class GrillView {
     //     achurera and its free end hangs from two chains, lifted `incl` mm. ---
     const { A, top } = d, w = A.w, t = A.t;
     const rodMat = this.mats[p.material];
-    const hingeY = top - w / 2;
+    const hingeY = top - w - BISAGRA.d / 2 - 1; // pitón just below the hanging flanges
     const drawFrame = (f: Design['frames'][number], parent: THREE.Object3D, xOff: number) => {
       miterFrame(parent, xOff, 0, xOff + f.w, D, top, w, t);
       if (f.kind === 'parrilla' && D >= 700) angle(parent, f.w - 2 * w, w, t, X, Z, DOWN, V(xOff + w, top, D / 2 - w / 2));
@@ -244,8 +245,16 @@ export class GrillView {
     drawFrame(par, parIn, par.x0);
     if (ach) drawFrame(ach, root, ach.x0);
 
-    // hinges between the frames: barrels along z, near front and back
-    if (d.chains) instanced(root, cyl(), [60, D - 110].map(z => rodMatrix(V(pivotX, hingeY, z), V(pivotX, hingeY, z + 50), 8)), this.mats.chain);
+    // weldable hinges (a munición) at the seam, near front and back: pitón under the flanges, one leaf welded to the
+    // outer face of each hanging flange (parrilla leaf rotates with it, achurera leaf stays)
+    if (d.chains && ach) {
+      const { d: hd, len, leaf } = BISAGRA, lh = w - 18 + hd / 2 + 1; // leaf runs from the pitón up over the flange
+      for (const z0 of [w + 30, D - w - 30 - len]) {
+        instanced(root, cyl(), [rodMatrix(V(pivotX, hingeY, z0), V(pivotX, hingeY, z0 + len), hd / 2)], this.mats.hinge);
+        box(parIn, leaf, lh, len / 2, V(par.w + leaf / 2, hingeY + lh / 2, z0 + len / 4), this.mats.hinge);
+        box(root, leaf, lh, len / 2, V(ach.x0 - leaf / 2, hingeY + lh / 2, z0 + (3 * len) / 4), this.mats.hinge);
+      }
+    }
 
     // --- legs (vertical, 90° angle) under their frame corners ---
     for (const l of d.legs) {

@@ -37,7 +37,8 @@ export const DESPLEGADO = { name: 'Metal desplegado 50×24 · 3,2 mm', rombo: [5
 export const MITER = '(inglete 45°)';
 /** Validated with Lolo (2026-11-28): height over the coals and how much the chains may lift the parrilla. */
 export const RANGOS = { altura: [80, 200], inclinacion: [0, 10], quemadorAltura: [80, 300] } as const; // inclinación in degrees: usually flat or 5–7°
-export const HINGE_GAP = 5; // mm between the two frames when hinged
+export const HINGE_GAP = 10; // mm between the two frames when hinged: the leaves go in there and the top edges clear at 10°
+export const BISAGRA = { d: 16, len: 100, leaf: 3 }; // weldable hinge a munición (pitón + 2 aletas)
 
 export interface Params {
   L: number; D: number; altura: number;
@@ -157,7 +158,7 @@ export function computeDesign(p: Params, fmt: (mm: number) => string = mm => `${
   };
 
   const hardware: Hardware[] = chains ? [
-    { label: 'Bisagra soldable', qty: 2, note: 'a munición Ø13 mm, entre parrilla y achurera' },
+    { label: 'Bisagra soldable', qty: 2, note: `a munición Ø${BISAGRA.d} × ${BISAGRA.len} mm, aletas soldadas a las alas entre parrilla y achurera` },
     { label: 'Cadena de colgar', qty: p.cadenas, note: p.cadenas === 1 ? 'del techo/campana al gancho U del medio de la punta' : 'del techo/campana a los 2 ganchos U de la punta' },
     { label: 'Gancho S', qty: p.cadenas, note: 'para elegir el eslabón (altura de la parrilla)' },
     { label: 'Taco/argolla de techo', qty: p.cadenas, note: 'según el techo' },
