@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hacé tu parrilla</title>
+  <meta name="description" content="Configurador 3D de parrillas: medidas, varilla, achurera, patas. Te calcula cortes y cuántas barras comprar.">
+  <meta property="og:title" content="Hacé tu parrilla">
+  <meta property="og:description" content="Diseñá tu parrilla en 3D y llevate la lista de cortes.">
+  <meta name="theme-color" content="#1d2021">
+  <link rel="icon" href="/hace-tu-parrilla/pr-preview/pr-32/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <script type="module" crossorigin src="/hace-tu-parrilla/pr-preview/pr-32/assets/index-DJtBSuPF.js"></script>
+  <link rel="stylesheet" crossorigin href="/hace-tu-parrilla/pr-preview/pr-32/assets/index-BwHM3O6p.css">
+</head>
+<body>
+  <div id="ig" hidden>Instagram no carga bien el 3D. Tocá <b>⋯</b> arriba a la derecha → <b>Abrir en Chrome / navegador</b>. <button aria-label="cerrar">×</button></div>
+  <header class="top">
+    <span class="brand"><span class="green">~/</span>hace-tu-parrilla<span class="blink">_</span></span>
+    <nav>
+      <button data-tab="diseno"><span class="key">d</span> diseño</button>
+      <button data-tab="taller"><span class="key">t</span> taller</button>
+      <button id="share" title="copiar link de este diseño"></button>
+      <button id="reset" title="empezar de cero (medidas por defecto)"><span class="key">n</span> nuevo</button>
+      <button id="units" title="métrico / imperial"></button>
+    </nav>
+    <a class="back" href="https://lolosposaro.github.io/">← lolosposaro</a>
+  </header>
+  <main class="app">
+    <aside id="side" class="side">
+      <section id="warn" class="panel warn" hidden></section>
+    </aside>
+    <section class="panel view">
+      <h2 class="ptitle"><span class="key">[0]</span> Vista 3D <span class="dim">· arrastrá para girar · r centrar</span></h2>
+      <div id="canvas" class="canvas"></div>
+      <div id="hud" class="hud"></div>
+    </section>
+    <section class="panel tallerp">
+      <h2 class="ptitle"><span class="key">[t]</span> Taller <span class="dim">· cortes y compra</span></h2>
+      <div id="taller" class="taller"></div>
+    </section>
+  </main>
+  <dialog id="help" class="help">
+    <h2 class="ptitle"><span class="key">[?]</span> Atajos</h2>
+    <table>
+      <tr><td><b>1-6</b></td><td>ir a un panel</td></tr>
+      <tr><td><b>j / k</b> o <b>↓ / ↑</b></td><td>moverse entre controles</td></tr>
+      <tr><td><b>h / l</b> o <b>← / →</b></td><td>cambiar el valor</td></tr>
+      <tr><td><b>d / t</b></td><td>diseño / taller</td></tr>
+      <tr><td><b>c / p</b></td><td>descargar CSV / PDF</td></tr>
+      <tr><td><b>s</b></td><td>compartir el link del diseño</td></tr>
+      <tr><td><b>n</b></td><td>nuevo (medidas por defecto)</td></tr>
+      <tr><td><b>u</b></td><td>mm / pulgadas</td></tr>
+      <tr><td><b>r</b></td><td>centrar el 3D</td></tr>
+      <tr><td><b>?</b> / <b>Esc</b></td><td>abrir / cerrar esta ayuda</td></tr>
+    </table>
+    <form method="dialog"><button>cerrar</button></form>
+  </dialog>
+  <footer class="status">
+    <span class="keys"><b>1-6</b> panel <b>j/k</b> mover <b>h/l</b> cambiar <b>t</b> taller <b>d</b> diseño <b>c</b> csv <b>p</b> pdf <b>u</b> mm/in <b>s</b> compartir <b>n</b> nuevo <b>?</b> ayuda</span>
+    <span class="legal">Valores orientativos · verificá antes de cortar y soldar · uso bajo tu responsabilidad</span>
+  </footer>
+</body>
+</html>
