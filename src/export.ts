@@ -3,6 +3,7 @@ import { MATERIALS, heat, type Design } from './design';
 import { planSheets, type Bar, type ProfilePlan, type SheetPlan } from './plan';
 import { guide, tackOrder } from './guide';
 import { jigFor, toStl } from './jig';
+import { toDxf } from './dxf';
 import * as u from './units';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
@@ -28,7 +29,7 @@ export function renderTaller(d: Design, res: ProfilePlan[]): string {
   <p>Comprar <b class="hl">${sp.buy} hoja(s)</b> o fraccionado <b class="hl">${sp.m2Margin.toLocaleString('es-AR', { maximumFractionDigits: 2 })} m²</b> <span class="dim">(neto ${sp.m2.toLocaleString('es-AR', { maximumFractionDigits: 2 })} m² + margen)</span>. Se suelda abajo del marco, sobre las varillas de soporte.</p>` : '';
   const hw = d.hardware.map(h => `<tr><td>${esc(h.label)}</td><td class="n">${h.qty}</td><td>${esc(h.note)}</td></tr>`).join('');
   return `
-  <div class="actions"><button data-act="csv">[c] descargar CSV</button><button data-act="pdf">[p] descargar PDF</button>${d.frames.filter(f => jigFor(d, f)).map(f => `<button data-act="jig-${f.kind}">descargar jig STL ${f.kind}</button>`).join('')}</div>
+  <div class="actions"><button data-act="csv">[c] descargar CSV</button><button data-act="pdf">[p] descargar PDF</button><button data-act="dxf">descargar DXF (planta)</button>${d.frames.filter(f => jigFor(d, f)).map(f => `<button data-act="jig-${f.kind}">descargar jig STL ${f.kind}</button>`).join('')}</div>
   <h2>Compra <span class="dim">· pérdida por corte ${u.len(d.p.kerf)} · margen ${d.p.margen}% · peso ≈ ${u.weight(kg)}</span></h2>
   <table><tr><th>perfil</th><th class="n">barra</th><th class="n">total</th><th class="n">+margen</th><th class="n">peso</th><th class="n">comprar</th></tr>${rows}</table>
   <h2>Cortes por barra</h2>${bars}${desp}
@@ -60,6 +61,10 @@ const fname = (d: Design, ext: string) => `parrilla-${d.p.L}x${d.p.D}.${ext}`;
 
 export function downloadCsv(d: Design, res: ProfilePlan[]) {
   save(new Blob(['\ufeff' + toCsv(res, planSheets(d))], { type: 'text/csv;charset=utf-8' }), fname(d, 'csv'));
+}
+
+export function downloadDxf(d: Design) {
+  save(new Blob([toDxf(d)], { type: 'application/dxf' }), fname(d, 'dxf'));
 }
 
 export function downloadJig(d: Design, kind: string) {
@@ -104,8 +109,35 @@ export async function downloadPdf(d: Design, res: ProfilePlan[], snapshot: strin
     if (z.relleno === 'rejilla') { doc.setFillColor(225, 225, 225); doc.rect(X(z.x0), oy + 5 * s, (z.x1 - z.x0) * s, d.rodLen * s, 'FD'); }
     for (const zz of z.cross) doc.line(X(z.x0), oy + zz * s, X(z.x1), oy + zz * s);
   }
-  y = oy + p.D * s + 5;
+  // cotas (#17): thin line with end ticks and the measure in the middle
+  const dim = (x0: number, y0: number, x1: number, y1: number, label: string) => {
+    const v = x0 === x1, t = 1.2;
+    doc.setLineWidth(0.1); doc.line(x0, y0, x1, y1);
+    if (v) { doc.line(x0 - t, y0, x0 + t, y0); doc.line(x1 - t, y1, x1 + t, y1); } else { doc.line(x0, y0 - t, x0, y0 + t); doc.line(x1, y1 - t, x1, y1 + t); }
+    doc.setFontSize(6);
+    doc.text(label, v ? x0 + 1.5 : (x0 + x1) / 2, v ? (y0 + y1) / 2 : y0 - 1, v ? { angle: 90 } : { align: 'center' });
+  };
+  for (const f of d.frames) dim(ox + f.x0 * s, oy - 2, ox + (f.x0 + f.w) * s, oy - 2, `${f.kind} ${u.len(f.w)}`);
+  dim(ox, oy + p.D * s + 4, ox + p.L * s, oy + p.D * s + 4, `largo ${u.len(p.L)}`);
+  dim(ox + p.L * s + 3, oy + p.D * s, ox + p.L * s + 3, oy, `fondo ${u.len(p.D)}`);
+  const par = d.frames[0];
+  if (par.zone.rods.length > 1) doc.text(`luz ${u.len(p.luz)} · paso ${u.len(Math.round((par.zone.rods[1] - par.zone.rods[0]) * 10) / 10)}`, ox + par.w * s / 2, oy + p.D * s / 2, { align: 'center' });
+  y = oy + p.D * s + 9;
   line(`${u.len(p.L)} x ${u.len(p.D)} · varilla ${u.len(d.rodLen)}`);
+
+  // vista lateral (#17), same scale: legs, frames (angle height) and the height over the coals
+  const lh = d.top * s + 12;
+  if (y + lh > 285) { doc.addPage(); y = 15; }
+  doc.setFontSize(9); doc.text('Vista de frente (sin inclinación)', ox, y + 2);
+  const gy = y + lh; // ground line
+  doc.setLineWidth(0.3); doc.line(ox - 5, gy, ox + p.L * s + 5, gy);
+  doc.setLineWidth(0.4);
+  for (const f of d.frames) doc.rect(ox + f.x0 * s, gy - d.top * s, f.w * s, d.A.w * s);
+  for (const l of new Set(d.legs.map(l => l.x))) doc.line(ox + l * s, gy, ox + l * s, gy - (d.top - d.A.w) * s);
+  dim(ox - 3, gy, ox - 3, gy - d.top * s, `altura ${u.height(p.altura)}`);
+  const lx = Math.max(...d.legs.map(l => l.x));
+  dim(ox + lx * s + 3, gy, ox + lx * s + 3, gy - (d.top - d.A.w) * s, `pata ${u.len(d.legLen)}`);
+  y = gy + 6;
 
   doc.addPage(); y = 15;
   doc.setFont('courier', 'bold'); line('COMPRA', 12, 6); doc.setFont('courier', 'normal');
@@ -129,7 +161,7 @@ export async function downloadPdf(d: Design, res: ProfilePlan[], snapshot: strin
   line('Valores orientativos. Verificá medidas en el taller antes de cortar.', 7);
 
   // orden de punteo (#64): plan of the parrilla, each rod with its tack number
-  const par = d.frames[0], rods = par.zone.rods;
+  const rods = par.zone.rods;
   if (rods.length > 1) {
     doc.addPage(); y = 15;
     doc.setFont('courier', 'bold'); line('ORDEN DE PUNTEO', 12, 6); doc.setFont('courier', 'normal');
