@@ -47,6 +47,9 @@ const PANELS: { title: string; toggle?: 'quemador'; ctls: Ctl[] }[] = [
   ] },
   { title: 'Quemador', toggle: 'quemador', ctls: [
     { key: 'quemadorTipo', label: 'forma', kind: 'opts', opts: [['U', 'U'], ['V', 'V'], ['recto', 'recto']], show: p => p.quemador },
+    { key: 'quemadorAncho', label: 'ancho', kind: 'range', min: RANGOS.quemadorAncho[0], max: RANGOS.quemadorAncho[1], step: 10, unit: 'len', show: p => p.quemador },
+    { key: 'quemadorFondo', label: 'fondo', kind: 'range', min: RANGOS.quemadorFondo[0], max: RANGOS.quemadorFondo[1], step: 10, unit: 'len', show: p => p.quemador },
+    { key: 'quemadorAlto', label: 'alto', kind: 'range', min: RANGOS.quemadorAlto[0], max: RANGOS.quemadorAlto[1], step: 10, unit: 'len', show: p => p.quemador },
     { key: 'quemadorAltura', label: 'alto piso', kind: 'range', min: RANGOS.quemadorAltura[0], max: RANGOS.quemadorAltura[1], step: 10, unit: 'altura', show: p => p.quemador },
     { key: 'quemadorDiametro', label: 'diámetro', kind: 'opts', opts: QUEMADOR_DIAMETROS.map(v => [v, () => `Ø${u.len(v)}`]), show: p => p.quemador },
   ] },
