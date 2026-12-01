@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { BISAGRA, GANCHO_U, type Design } from './design';
+import { BISAGRA, GANCHO_U, quemadorGeom, type Design } from './design';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), DOWN = V(0, -1, 0);
@@ -294,10 +294,10 @@ export class GrillView {
     //     logs lie lengthwise (end grain to the front) and coals drop through onto the hearth below. ---
     this.flames = [];
     if (p.quemador) {
-      const W = p.quemadorAncho / 2, H = p.quemadorAlto, len = p.quemadorFondo;
+      const { W, H, len, ry, VB, VT, nRib, foot, footY } = quemadorGeom(p);
       const cx = -(W + 130), base = p.quemadorAltura, rq = p.quemadorDiametro / 2; // 130 mm gap to the parrilla, whatever the width
-      const z0 = D / 2 - len / 2, nRib = Math.round(len / 65) + 1, kind = p.quemadorTipo;
-      const R = W, ry = Math.min(W, H), VB = W * 0.33, VT = W; // U bottom: half-ellipse R wide × ry tall (round when it fits)
+      const z0 = D / 2 - len / 2, kind = p.quemadorTipo;
+      const R = W;
       const rib = kind === 'U'
         ? [V(-R, H, 0), ...Array.from({ length: 13 }, (_, i) => { const a = Math.PI * (1 + i / 12); return V(R * Math.cos(a), ry + ry * Math.sin(a), 0); }), V(R, H, 0)]
         : kind === 'V' ? [V(-VT, H, 0), V(-VB, 0, 0), V(VB, 0, 0), V(VT, H, 0)] : [V(-W, H, 0), V(-W, 0, 0), V(W, 0, 0), V(W, H, 0)];
@@ -310,7 +310,6 @@ export class GrillView {
       // rails along the basket (every rib welded to them: nothing loose) and 4 legs splayed out to the floor
       const rails = kind === 'U' ? [V(-R, H, 0), V(R, H, 0), V(-R * 0.7, ry - ry * 0.714, 0), V(R * 0.7, ry - ry * 0.714, 0), V(0, 0, 0)]
         : kind === 'V' ? [V(-VT, H, 0), V(VT, H, 0), V(-VB, 0, 0), V(VB, 0, 0)] : [V(-W, H, 0), V(W, H, 0), V(-W, 0, 0), V(W, 0, 0), V(0, 0, 0)];
-      const foot = kind === 'U' ? R * 0.7 : kind === 'V' ? VB : W, footY = kind === 'U' ? ry - ry * 0.714 : 0;
       const ms = rails.map(v => rodMatrix(V(cx + v.x, base + v.y, z0 - 15), V(cx + v.x, base + v.y, z0 + len + 15), rq));
       for (const sx of [-1, 1]) for (const [z, sz] of [[z0, -1], [z0 + len, 1]]) ms.push(rodMatrix(V(cx + sx * foot, base + footY, z), V(cx + sx * (foot + 50), 0, z + sz * 40), rq));
       instanced(root, cyl(), ms, rodMat);
