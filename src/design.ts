@@ -197,6 +197,10 @@ export function computeDesign(p: Params, fmt: (mm: number) => string = mm => `${
   if (frames.some(f => f.zone.rods.length) && rodLen > MAX_SPAN[d]) warnings.push(`Ø${d} en ${fmt(rodLen)} de largo puede flexar: subí el Ø o bajá el fondo.`);
   if (legRaw < 30) warnings.push(`Con este ángulo la altura mínima real es ${fmt(Math.round(p.altura - legRaw + 30))}.`);
   if (withAch && achW !== p.achAncho) warnings.push(`La achurera se ajustó a ${fmt(Math.round(achW))} para que entre.`);
+  // shortcut: rule of thumb (3/4" too narrow past 60 cm, 1/8" too thin past 1 m), not a thermal calc; Lolo can tune it
+  const lado = Math.max(parW, achW, p.D);
+  if (A.w < 25 && lado > 600) warnings.push(`Ángulo ${A.short} muy fino para un marco de ${fmt(Math.round(lado))}: se dobla con el calor. Usá 1" o más.`);
+  else if (A.t < 4 && lado > 1000) warnings.push(`Ángulo de ${A.short} en ${fmt(Math.round(lado))} se puede doblar con el calor: mejor 3/16".`);
   if (p.material === 'aletado') warnings.push('Hierro de construcción: quitale la calamina y curalo antes de cocinar.');
   for (const x of pieces) {
     const s = profiles[x.profile].stock;

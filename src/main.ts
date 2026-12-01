@@ -211,6 +211,7 @@ document.addEventListener('keydown', e => {
   else if (k === 'u') toggleUnits();
   else if (k === 's') void share();
   else if (k === 'n') reset();
+  else if (k === '?') { const h = $<HTMLDialogElement>('#help'); if (h.open) h.close(); else h.showModal(); }
   else return;
   e.preventDefault();
 });
