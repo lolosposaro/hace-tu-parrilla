@@ -292,22 +292,23 @@ export class GrillView {
     //     logs lie lengthwise (end grain to the front) and coals drop through onto the hearth below. ---
     this.flames = [];
     if (p.quemador) {
-      const cx = -300, base = p.quemadorAltura, rq = p.quemadorDiametro / 2, len = Math.min(560, Math.max(300, D * 0.8));
+      const W = p.quemadorAncho / 2, H = p.quemadorAlto, len = p.quemadorFondo;
+      const cx = -(W + 130), base = p.quemadorAltura, rq = p.quemadorDiametro / 2; // 130 mm gap to the parrilla, whatever the width
       const z0 = D / 2 - len / 2, nRib = Math.round(len / 65) + 1, kind = p.quemadorTipo;
-      const H = 320, R = 170, W = 160, VB = 60, VT = 185;
+      const R = W, ry = Math.min(W, H), VB = W * 0.33, VT = W; // U bottom: half-ellipse R wide × ry tall (round when it fits)
       const rib = kind === 'U'
-        ? [V(-R, H, 0), ...Array.from({ length: 13 }, (_, i) => { const a = Math.PI * (1 + i / 12); return V(R * Math.cos(a), R + R * Math.sin(a), 0); }), V(R, H, 0)]
+        ? [V(-R, H, 0), ...Array.from({ length: 13 }, (_, i) => { const a = Math.PI * (1 + i / 12); return V(R * Math.cos(a), ry + ry * Math.sin(a), 0); }), V(R, H, 0)]
         : kind === 'V' ? [V(-VT, H, 0), V(-VB, 0, 0), V(VB, 0, 0), V(VT, H, 0)] : [V(-W, H, 0), V(-W, 0, 0), V(W, 0, 0), V(W, H, 0)];
       // inner half-width of the basket at height y (for fitting the logs)
-      const hw = (y: number) => kind === 'U' ? (y >= R ? R : Math.sqrt(Math.max(0, R * R - (R - y) ** 2))) : kind === 'V' ? VB + ((VT - VB) * y) / H : W;
+      const hw = (y: number) => kind === 'U' ? (y >= ry ? R : R * Math.sqrt(Math.max(0, 1 - ((ry - y) / ry) ** 2))) : kind === 'V' ? VB + ((VT - VB) * y) / H : W;
       const rodMat = this.mats.liso; // round acero dulce, like every quemador
       const ribGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rib, false, 'catmullrom', 0.05), 48, rq, 6);
       const ribMs = Array.from({ length: nRib }, (_, i) => new THREE.Matrix4().makeTranslation(cx, base, z0 + (i * len) / (nRib - 1)));
       instanced(root, ribGeo, ribMs, rodMat);
       // rails along the basket (every rib welded to them: nothing loose) and 4 legs splayed out to the floor
-      const rails = kind === 'U' ? [V(-R, H, 0), V(R, H, 0), V(-R * 0.7, R - R * 0.714, 0), V(R * 0.7, R - R * 0.714, 0), V(0, 0, 0)]
+      const rails = kind === 'U' ? [V(-R, H, 0), V(R, H, 0), V(-R * 0.7, ry - ry * 0.714, 0), V(R * 0.7, ry - ry * 0.714, 0), V(0, 0, 0)]
         : kind === 'V' ? [V(-VT, H, 0), V(VT, H, 0), V(-VB, 0, 0), V(VB, 0, 0)] : [V(-W, H, 0), V(W, H, 0), V(-W, 0, 0), V(W, 0, 0), V(0, 0, 0)];
-      const foot = kind === 'U' ? R * 0.7 : kind === 'V' ? VB : W, footY = kind === 'U' ? R - R * 0.714 : 0;
+      const foot = kind === 'U' ? R * 0.7 : kind === 'V' ? VB : W, footY = kind === 'U' ? ry - ry * 0.714 : 0;
       const ms = rails.map(v => rodMatrix(V(cx + v.x, base + v.y, z0 - 15), V(cx + v.x, base + v.y, z0 + len + 15), rq));
       for (const sx of [-1, 1]) for (const [z, sz] of [[z0, -1], [z0 + len, 1]]) ms.push(rodMatrix(V(cx + sx * foot, base + footY, z), V(cx + sx * (foot + 50), 0, z + sz * 40), rq));
       instanced(root, cyl(), ms, rodMat);
@@ -353,7 +354,7 @@ export class GrillView {
       const coalMs: THREE.Matrix4[] = [], coalCols: string[] = [];
       for (let i = 0; i < 120; i++) {
         const s = 12 + rnd() * 26;
-        o.position.set(cx + (rnd() - 0.5) * 380, 3 + s * 0.25, z0 + rnd() * len);
+        o.position.set(cx + (rnd() - 0.5) * (2 * W + 60), 3 + s * 0.25, z0 + rnd() * len);
         o.rotation.set(rnd(), rnd() * 3, rnd());
         o.scale.set(s, s * 0.55, s * 0.8);
         o.updateMatrix(); coalMs.push(o.matrix.clone());
@@ -362,7 +363,7 @@ export class GrillView {
       const coals = instanced(root, new THREE.BoxGeometry(1, 1, 1), coalMs, this.mats.ember);
       coalCols.forEach((c, i) => coals!.setColorAt(i, col.set(c)));
       const fire = new THREE.PointLight('#fe8019', 3, 2.5, 2);
-      fire.position.set(cx, base + 380, D / 2);
+      fire.position.set(cx, base + H + 60, z0 + len / 2);
       root.add(fire);
     }
     return root;

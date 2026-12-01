@@ -38,7 +38,7 @@ export const MAX_SPAN: Record<number, number> = { 6: 450, 8: 650, 10: 850, 12: 1
 export const DESPLEGADO = { name: 'Metal desplegado 50×24 · 3,2 mm', rombo: [50, 24], t: 3.2, sheet: [1500, 3000], soporte: 150 };
 export const MITER = '(inglete 45°)';
 /** Validated with Lolo (2026-11-28): height over the coals and how much the chains may lift the parrilla. */
-export const RANGOS = { altura: [80, 200], inclinacion: [0, 10], quemadorAltura: [80, 300] } as const; // inclinación in degrees: usually flat or 5–7°
+export const RANGOS = { altura: [80, 200], inclinacion: [0, 10], quemadorAltura: [80, 300], quemadorAncho: [250, 600], quemadorFondo: [300, 800], quemadorAlto: [200, 450] } as const; // inclinación in degrees: usually flat or 5–7°
 export const HINGE_GAP = 10; // mm between the two frames when hinged: the leaves go in there and the top edges clear at 10°
 export const BISAGRA = { d: 16, len: 100, leaf: 3 }; // weldable hinge a munición (pitón + 2 aletas)
 
@@ -48,6 +48,7 @@ export interface Params {
   achurera: boolean; achAncho: number; achRelleno: Relleno; achLuz: number;
   material: Material; diametro: number; angulo: string;
   soporte: Soporte; ladoFuego: Lado; quemador: boolean; quemadorTipo: Quemador; quemadorAltura: number; quemadorDiametro: number;
+  quemadorAncho: number; quemadorFondo: number; quemadorAlto: number; // basket outside size, mm (ancho across, fondo = log length, alto = wall height)
   cadenas: 1 | 2; // chains hanging the parrilla: one in the middle or one per corner
   stockVarilla: number; stockPerfil: number; kerf: number; margen: number;
   inclinacion: number; // degrees the chains lift the parrilla around the hinge; always 0 with '4patas'
@@ -59,6 +60,7 @@ export const DEFAULTS: Params = {
   achurera: true, achAncho: 300, achRelleno: 'rejilla', achLuz: 10,
   material: 'liso', diametro: 8, angulo: 'a1x316',
   soporte: 'cadenas', ladoFuego: 'izq', quemador: true, quemadorTipo: 'U', quemadorAltura: 150, quemadorDiametro: 12, cadenas: 2,
+  quemadorAncho: 400, quemadorFondo: 500, quemadorAlto: 300, // typical canasta in Lolo's reference photos (logs ~45–50 cm)
   stockVarilla: 6000, stockPerfil: 6000, kerf: 3, margen: 7,
   inclinacion: 0,
 };
