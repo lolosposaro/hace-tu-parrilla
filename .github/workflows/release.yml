@@ -17,3 +17,5 @@ jobs:
       - uses: googleapis/release-please-action@v5
         with:
           release-type: node
+          # PAT so the release PR triggers CI (GITHUB_TOKEN events don't); falls back until Lolo adds the secret (#70)
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
