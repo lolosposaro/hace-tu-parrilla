@@ -1,7 +1,7 @@
 // Taller tab (HTML), CSV and PDF exports.
 import { MATERIALS, heat, type Design } from './design';
 import { planSheets, type Bar, type ProfilePlan, type SheetPlan } from './plan';
-import { guide } from './guide';
+import { guide, tackOrder } from './guide';
 import { jigFor, toStl } from './jig';
 import * as u from './units';
 
@@ -127,5 +127,43 @@ export async function downloadPdf(d: Design, res: ProfilePlan[], snapshot: strin
   }
   y += 4;
   line('Valores orientativos. Verificá medidas en el taller antes de cortar.', 7);
+
+  // orden de punteo (#64): plan of the parrilla, each rod with its tack number
+  const par = d.frames[0], rods = par.zone.rods;
+  if (rods.length > 1) {
+    doc.addPage(); y = 15;
+    doc.setFont('courier', 'bold'); line('ORDEN DE PUNTEO', 12, 6); doc.setFont('courier', 'normal');
+    line('Planta de la parrilla vista desde arriba (frente abajo). El número es el orden: primero una punta de todas las varillas, después la otra.', 8, 4);
+    const order = tackOrder(rods.length), sc = Math.min(180 / par.w, 150 / p.D), ox = 15, oy = y + 10;
+    doc.setLineWidth(0.4); doc.rect(ox, oy, par.w * sc, p.D * sc);
+    doc.setLineWidth(0.2); doc.setFontSize(rods.length > 40 ? 5 : 7);
+    rods.forEach((x, i) => {
+      const X = ox + x * sc, n = order.indexOf(i + 1) + 1;
+      doc.line(X, oy + 2, X, oy + p.D * sc - 2);
+      doc.text(String(n), X, oy - 1 - (i % 2) * 3, { align: 'center' }); // staggered so close numbers don't overlap
+    });
+    y = oy + p.D * sc + 6;
+  }
+
+  // plantilla del jig 1:1 (#63): landscape page, top view with the slots, to check a print or mark a wooden jig
+  const jigs = d.frames.map(f => ({ f, j: jigFor(d, f) })).filter(x => x.j);
+  if (jigs.length) {
+    doc.addPage('a4', 'landscape'); y = 15;
+    doc.setFont('courier', 'bold'); line('PLANTILLA DEL JIG 1:1', 12, 6); doc.setFont('courier', 'normal');
+    line('Imprimir al 100 % (sin "ajustar a página"). Verificar con la regla de 100 mm. Gris = ranura.', 8, 4);
+    doc.setLineWidth(0.3); doc.line(15, y + 2, 115, y + 2); doc.line(15, y, 15, y + 4); doc.line(115, y, 115, y + 4);
+    doc.setFontSize(7); doc.text('100 mm', 60, y + 6); y += 12;
+    for (const { f, j } of jigs) {
+      for (const [name, c, end] of [['inicio (el borde izquierdo es el tope)', j!.inicio, j!.inicio[j!.inicio.length - 1] + j!.pitch / 2], ['peine (se corre)', j!.peine, j!.peine.length * j!.pitch]] as const) {
+        if (y > 170) { doc.addPage('a4', 'landscape'); y = 15; }
+        doc.setFontSize(8); doc.text(`${f.kind} · ${name} · paso ${j!.pitch.toFixed(1)} mm · ranura ${j!.slot.toFixed(1)} mm`, 15, y); y += 2;
+        doc.setLineWidth(0.3); doc.rect(15, y, end, 40);
+        doc.setFillColor(200, 200, 200); // after text(): jsPDF's text colour is the fill colour
+        for (const ci of c) doc.rect(15 + ci - j!.slot / 2, y, j!.slot, 40, 'FD');
+        if (name.startsWith('inicio')) { doc.setLineWidth(1); doc.line(15, y, 15, y + 40); }
+        y += 48;
+      }
+    }
+  }
   doc.save(fname(d, 'pdf'));
 }
