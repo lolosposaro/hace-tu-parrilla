@@ -28,3 +28,8 @@ export const height = (mm: number) => (current === 'metric' ? `${mm / 10} cm` : 
 export const meters = (m: number) => (current === 'metric' ? `${num(m, 1)} m` : `${num(m * 3.28084, 1)} ft`);
 export const weight = (kg: number) => (current === 'metric' ? `${num(kg, 0)} kg` : `${num(kg * 2.20462, 0)} lb`);
 export const stock = (mm: number) => (current === 'metric' ? `${mm / 1000} m` : `${num((mm / 304.8), 1)} ft`);
+
+/** Slider step (#18): in imperial a metric step becomes the nearest 1/8" (at least 1/32"), in mm. */
+export const step = (mm: number) => (current === 'metric' ? mm : Math.max(25.4 / 32, (Math.round((mm / 25.4) * 8) / 8) * 25.4));
+/** In imperial, snap a value to whole steps so the sliders land on clean fractions; metric is untouched. */
+export const snap = (mm: number, stepMm: number) => (current === 'metric' ? mm : Math.round(Math.round(mm / stepMm) * stepMm * 100) / 100);
