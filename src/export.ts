@@ -2,6 +2,7 @@
 import { MATERIALS, heat, type Design } from './design';
 import { planSheets, type Bar, type ProfilePlan, type SheetPlan } from './plan';
 import { guide } from './guide';
+import { jigFor, toStl } from './jig';
 import * as u from './units';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
@@ -27,7 +28,7 @@ export function renderTaller(d: Design, res: ProfilePlan[]): string {
   <p>Comprar <b class="hl">${sp.buy} hoja(s)</b> o fraccionado <b class="hl">${sp.m2Margin.toLocaleString('es-AR', { maximumFractionDigits: 2 })} m²</b> <span class="dim">(neto ${sp.m2.toLocaleString('es-AR', { maximumFractionDigits: 2 })} m² + margen)</span>. Se suelda abajo del marco, sobre las varillas de soporte.</p>` : '';
   const hw = d.hardware.map(h => `<tr><td>${esc(h.label)}</td><td class="n">${h.qty}</td><td>${esc(h.note)}</td></tr>`).join('');
   return `
-  <div class="actions"><button data-act="csv">[c] descargar CSV</button><button data-act="pdf">[p] descargar PDF</button></div>
+  <div class="actions"><button data-act="csv">[c] descargar CSV</button><button data-act="pdf">[p] descargar PDF</button>${d.frames.filter(f => jigFor(d, f)).map(f => `<button data-act="jig-${f.kind}">descargar jig STL ${f.kind}</button>`).join('')}</div>
   <h2>Compra <span class="dim">· pérdida por corte ${u.len(d.p.kerf)} · margen ${d.p.margen}% · peso ≈ ${u.weight(kg)}</span></h2>
   <table><tr><th>perfil</th><th class="n">barra</th><th class="n">total</th><th class="n">+margen</th><th class="n">peso</th><th class="n">comprar</th></tr>${rows}</table>
   <h2>Cortes por barra</h2>${bars}${desp}
@@ -59,6 +60,13 @@ const fname = (d: Design, ext: string) => `parrilla-${d.p.L}x${d.p.D}.${ext}`;
 
 export function downloadCsv(d: Design, res: ProfilePlan[]) {
   save(new Blob(['\ufeff' + toCsv(res, planSheets(d))], { type: 'text/csv;charset=utf-8' }), fname(d, 'csv'));
+}
+
+export function downloadJig(d: Design, kind: string) {
+  const f = d.frames.find(x => x.kind === kind), j = f && jigFor(d, f);
+  if (!j) return;
+  const name = `jig-${kind}-paso${j.pitch.toFixed(1)}-d${d.p.diametro}`;
+  save(new Blob([toStl(j.boxes, name)], { type: 'model/stl' }), `${name}.stl`);
 }
 
 export async function downloadPdf(d: Design, res: ProfilePlan[], snapshot: string | null) {
