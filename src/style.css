@@ -42,6 +42,14 @@ a { color: var(--blue); }
 .ptitle { position: absolute; top: -0.75em; left: 8px; margin: 0; padding: 0 5px; font-size: 12px; font-weight: 700; background: var(--bg); color: var(--fg4); white-space: nowrap; }
 .panel:focus-within > .ptitle { color: var(--green); }
 
+/* iOS-style on/off switch, on the panel's top-right border like .ptitle on the left */
+.switch { position: absolute; top: -10px; right: 10px; width: 36px; height: 20px; padding: 0; border: 0; border-radius: 10px; background: var(--bg3); cursor: pointer; transition: background .2s; box-shadow: 0 0 0 4px var(--bg); }
+.switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--fg); transition: transform .2s; }
+.switch[aria-checked=true] { background: var(--green); }
+.switch[aria-checked=true]::after { transform: translateX(16px); }
+.switch:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.panel.off { padding-bottom: 4px; }
+.panel.off > .ptitle { color: var(--gray); }
 .row { display: grid; grid-template-columns: 118px 1fr; align-items: center; gap: 6px; padding: 3px 4px; border-radius: 3px; outline: none; }
 .row[hidden] { display: none; }
 .row:focus { background: var(--bg1); }

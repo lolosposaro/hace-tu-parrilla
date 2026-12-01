@@ -16,7 +16,7 @@ Configurador 3D de parrillas. Elegís medidas, varilla, achurera, patas y materi
 
 La pestaña **Taller** muestra la compra, los cortes barra por barra (first-fit decreasing), las piezas y la ferretería. Exporta **CSV** y **PDF** (3D + planta + cortes).
 
-Teclado: `1-5` panel · `j/k` mover · `h/l` cambiar · `t` taller · `d` diseño · `c` CSV · `p` PDF · `r` centrar vista.
+Teclado: `1-6` panel · `j/k` mover · `h/l` cambiar · `t` taller · `d` diseño · `c` CSV · `p` PDF · `r` centrar vista.
 
 ## Stack
 
