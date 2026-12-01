@@ -20,7 +20,7 @@ const angles: Opt[] = ANGLES.map(a => [a.id, a.short]);
 const stocks: Opt[] = [6000, 3000].map(v => [v, () => u.stock(v)]);
 const ach = (p: Params) => p.achurera || p.soporte === 'cadenas';
 
-const PANELS: { title: string; ctls: Ctl[] }[] = [
+const PANELS: { title: string; toggle?: 'quemador'; ctls: Ctl[] }[] = [
   { title: 'Medidas', ctls: [
     { key: 'L', label: 'largo', kind: 'range', min: 400, max: 2000, step: 50, unit: 'len' },
     { key: 'D', label: 'fondo', kind: 'range', min: 300, max: 1000, step: 50, unit: 'len' },
@@ -44,10 +44,11 @@ const PANELS: { title: string; ctls: Ctl[] }[] = [
     { key: 'cadenas', label: 'cadenas', kind: 'opts', opts: [[1, '1 al medio'], [2, '2 en las puntas']], show: p => p.soporte === 'cadenas' },
     { key: 'inclinacion', label: 'inclinación', kind: 'range', min: RANGOS.inclinacion[0], max: RANGOS.inclinacion[1], step: 1, unit: '°', show: p => p.soporte === 'cadenas' },
     { key: 'ladoFuego', label: 'fuego', kind: 'opts', opts: [['izq', '◂ izquierda'], ['der', 'derecha ▸']] },
-    { key: 'quemador', label: 'quemador', kind: 'opts', opts: yesNo },
-    { key: 'quemadorTipo', label: '  forma', kind: 'opts', opts: [['U', 'U'], ['V', 'V'], ['recto', 'recto']], show: p => p.quemador },
-    { key: 'quemadorAltura', label: '  alto piso', kind: 'range', min: RANGOS.quemadorAltura[0], max: RANGOS.quemadorAltura[1], step: 10, unit: 'altura', show: p => p.quemador },
-    { key: 'quemadorDiametro', label: '  diámetro', kind: 'opts', opts: QUEMADOR_DIAMETROS.map(v => [v, () => `Ø${u.len(v)}`]), show: p => p.quemador },
+  ] },
+  { title: 'Quemador', toggle: 'quemador', ctls: [
+    { key: 'quemadorTipo', label: 'forma', kind: 'opts', opts: [['U', 'U'], ['V', 'V'], ['recto', 'recto']], show: p => p.quemador },
+    { key: 'quemadorAltura', label: 'alto piso', kind: 'range', min: RANGOS.quemadorAltura[0], max: RANGOS.quemadorAltura[1], step: 10, unit: 'altura', show: p => p.quemador },
+    { key: 'quemadorDiametro', label: 'diámetro', kind: 'opts', opts: QUEMADOR_DIAMETROS.map(v => [v, () => `Ø${u.len(v)}`]), show: p => p.quemador },
   ] },
   { title: 'Compra', ctls: [
     { key: 'stockVarilla', label: 'barra varilla', kind: 'opts', opts: stocks },
@@ -64,10 +65,21 @@ const side = $('#side'), hud = $('#hud'), warn = $('#warn'), taller = $('#taller
 // --- build controls ---
 type Row = { ctl: Ctl; el: HTMLElement; step: (dir: number) => void; sync: () => void };
 const rows: Row[] = [];
+const toggles: (() => void)[] = []; // panel on/off switches (quemador)
 PANELS.forEach((panel, pi) => {
   const box = document.createElement('section');
   box.className = 'panel';
   box.innerHTML = `<h2 class="ptitle"><span class="key">[${pi + 1}]</span> ${panel.title}</h2>`;
+  if (panel.toggle) {
+    const k = panel.toggle, sw = document.createElement('button');
+    sw.className = 'switch';
+    sw.dataset.panel = String(pi);
+    sw.setAttribute('role', 'switch');
+    sw.setAttribute('aria-label', panel.title);
+    sw.addEventListener('click', () => set(k, !params[k]));
+    box.prepend(sw);
+    toggles.push(() => { sw.setAttribute('aria-checked', String(params[k])); box.classList.toggle('off', !params[k]); });
+  }
   for (const ctl of panel.ctls) {
     const el = document.createElement('div');
     el.className = 'row';
@@ -124,6 +136,7 @@ function set<K extends keyof Params>(k: K, v: Params[K]) {
 function update() {
   design = computeDesign(params, u.len);
   res = plan(design);
+  toggles.forEach(t => t());
   for (const r of rows) { r.sync(); r.el.hidden = !!r.ctl.show && !r.ctl.show(params); }
   const h = heat(params.altura);
   const tilt = design.incl ? ` <span class="dim">· parrilla ${design.incl}°, punta</span> ${u.height(params.altura + design.lift)}` : '';
@@ -159,7 +172,12 @@ document.addEventListener('keydown', e => {
   const cur = vis.findIndex(r => r.el === document.activeElement || r.el.contains(document.activeElement));
   const focus = (i: number) => vis[(i + vis.length) % vis.length].el.focus();
   const k = e.key;
-  if (/^[1-5]$/.test(k)) focus(vis.findIndex(r => r.el.dataset.panel === String(Number(k) - 1)));
+  if (/^[1-9]$/.test(k) && Number(k) <= PANELS.length) {
+    const i = vis.findIndex(r => r.el.dataset.panel === String(Number(k) - 1));
+    // a switched-off panel has no rows: focus its switch so space turns it back on
+    if (i < 0) document.querySelector<HTMLElement>(`.switch[data-panel="${Number(k) - 1}"]`)?.focus();
+    else focus(i);
+  }
   else if (k === 'j' || k === 'ArrowDown') focus(cur + 1);
   else if (k === 'k' || k === 'ArrowUp') focus(cur < 0 ? 0 : cur - 1);
   else if ((k === 'h' || k === 'ArrowLeft') && cur >= 0) vis[cur].step(-1);
