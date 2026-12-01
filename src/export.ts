@@ -29,7 +29,7 @@ export function renderTaller(d: Design, res: ProfilePlan[]): string {
   <p>Comprar <b class="hl">${sp.buy} hoja(s)</b> o fraccionado <b class="hl">${sp.m2Margin.toLocaleString('es-AR', { maximumFractionDigits: 2 })} m²</b> <span class="dim">(neto ${sp.m2.toLocaleString('es-AR', { maximumFractionDigits: 2 })} m² + margen)</span>. Se suelda abajo del marco, sobre las varillas de soporte.</p>` : '';
   const hw = d.hardware.map(h => `<tr><td>${esc(h.label)}</td><td class="n">${h.qty}</td><td>${esc(h.note)}</td></tr>`).join('');
   return `
-  <div class="actions"><button data-act="csv">[c] descargar CSV</button><button data-act="pdf">[p] descargar PDF</button><button data-act="dxf">descargar DXF (planta)</button>${d.frames.filter(f => jigFor(d, f)).map(f => `<button data-act="jig-${f.kind}">descargar jig STL ${f.kind}</button>`).join('')}</div>
+  <div class="actions"><button data-act="wa" class="wa">pedir presupuesto por WhatsApp</button><button data-act="csv">[c] descargar CSV</button><button data-act="pdf">[p] descargar PDF</button><button data-act="dxf">descargar DXF (planta)</button>${d.frames.filter(f => jigFor(d, f)).map(f => `<button data-act="jig-${f.kind}">descargar jig STL ${f.kind}</button>`).join('')}</div>
   <h2>Compra <span class="dim">· pérdida por corte ${u.len(d.p.kerf)} · margen ${d.p.margen}% · peso ≈ ${u.weight(kg)}</span></h2>
   <table><tr><th>perfil</th><th class="n">barra</th><th class="n">total</th><th class="n">+margen</th><th class="n">peso</th><th class="n">comprar</th></tr>${rows}</table>
   <h2>Cortes por barra</h2>${bars}${desp}
@@ -62,6 +62,11 @@ const fname = (d: Design, ext: string) => `parrilla-${d.p.L}x${d.p.D}.${ext}`;
 export function downloadCsv(d: Design, res: ProfilePlan[]) {
   save(new Blob(['\ufeff' + toCsv(res, planSheets(d))], { type: 'text/csv;charset=utf-8' }), fname(d, 'csv'));
 }
+
+// Lolo's taller (#16): the budget request goes to his WhatsApp with the share link of this design
+export const WHATSAPP = '59898545932';
+export const whatsappUrl = (d: Design, link: string) =>
+  `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Hola! Quiero presupuesto para esta parrilla: ${u.len(d.p.L)} × ${u.len(d.p.D)}, ${MATERIALS[d.p.material].name.toLowerCase()} Ø${u.len(d.p.diametro)}${d.p.quemador ? ', con quemador' : ''}.\n${link}`)}`;
 
 export function downloadDxf(d: Design) {
   save(new Blob([toDxf(d)], { type: 'application/dxf' }), fname(d, 'dxf'));
