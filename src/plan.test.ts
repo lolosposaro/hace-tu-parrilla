@@ -235,3 +235,15 @@ describe('compartir por URL', () => {
     expect(decode('L=&quemador=quizas', ctls)).toEqual({});
   });
 });
+
+describe('aviso de ángulo fino (#38)', () => {
+  const avisa = (angulo: string, L = 1000, D = 600) => computeDesign({ ...DEFAULTS, angulo, L, D }).warnings.some(w => w.includes('calor'));
+  it('3/4" en marco grande avisa; 1"×3/16" no', () => {
+    expect(avisa('a34x18')).toBe(true);
+    expect(avisa('a1x316', 2000, 1000)).toBe(false);
+  });
+  it('1/8" solo avisa pasado 1 m', () => {
+    expect(avisa('a1x18')).toBe(false);
+    expect(avisa('a1x18', 2000, 1000)).toBe(true);
+  });
+});
