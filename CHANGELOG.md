@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.3.0](https://github.com/lolosposaro/hace-tu-parrilla/compare/v1.2.0...v1.3.0) (2026-12-01)
+
+
+### Features
+
+* botón "pedir presupuesto por WhatsApp" con el link del diseño ([0a62a19](https://github.com/lolosposaro/hace-tu-parrilla/commit/0a62a19b3d8e1f46872e134b7f7e2986acc310f6))
+* compartir diseño por URL y recordar el último ([#31](https://github.com/lolosposaro/hace-tu-parrilla/issues/31)) ([83b177c](https://github.com/lolosposaro/hace-tu-parrilla/commit/83b177ccc8bd227c3ea1c571838c785d9a831a35))
+* cotas y vista de frente en el PDF + DXF de la planta ([#40](https://github.com/lolosposaro/hace-tu-parrilla/issues/40)) ([255d621](https://github.com/lolosposaro/hace-tu-parrilla/commit/255d621b23170ab3a30bb4bc97186db49b330992))
+* cotas y vista de frente en el PDF + exportar DXF de la planta ([255d621](https://github.com/lolosposaro/hace-tu-parrilla/commit/255d621b23170ab3a30bb4bc97186db49b330992))
+* ejemplos (Uruguaya clásica, Cuñado 2000×1000, Chica de balcón) ([9589a1a](https://github.com/lolosposaro/hace-tu-parrilla/commit/9589a1aa18c8048b4e494275059c807e5f65ea89))
+* ejemplos de parrilla (presets) ([#33](https://github.com/lolosposaro/hace-tu-parrilla/issues/33)) ([9589a1a](https://github.com/lolosposaro/hace-tu-parrilla/commit/9589a1aa18c8048b4e494275059c807e5f65ea89))
+* estrías visibles en el hierro de construcción ([#36](https://github.com/lolosposaro/hace-tu-parrilla/issues/36)) ([e368727](https://github.com/lolosposaro/hace-tu-parrilla/commit/e368727d147284e397e03d84cdb65ae53fb3d082))
+* favicon, ayuda con ? y aviso de ángulo fino ([#32](https://github.com/lolosposaro/hace-tu-parrilla/issues/32)) ([b10dd54](https://github.com/lolosposaro/hace-tu-parrilla/commit/b10dd542d35a1c4c64f421ffe7b49d4ae74a4d06))
+* gancho S y argolla de techo en el 3D ([#34](https://github.com/lolosposaro/hace-tu-parrilla/issues/34)) ([634409b](https://github.com/lolosposaro/hace-tu-parrilla/commit/634409b979f61104aae2293871575fcaf24e0c09))
+* imagen fija si no carga el 3D + imagen para links ([#39](https://github.com/lolosposaro/hace-tu-parrilla/issues/39)) ([dd8f2c8](https://github.com/lolosposaro/hace-tu-parrilla/commit/dd8f2c88e2bbc0aa7fae6a5df157333f208feb5f))
+* imagen fija si no carga el 3D + imagen para links (OG) ([dd8f2c8](https://github.com/lolosposaro/hace-tu-parrilla/commit/dd8f2c88e2bbc0aa7fae6a5df157333f208feb5f))
+* jig imprimible (STL) con el paso real del diseño ([#29](https://github.com/lolosposaro/hace-tu-parrilla/issues/29)) ([16e8534](https://github.com/lolosposaro/hace-tu-parrilla/commit/16e853499199c68fd563b01bf6ca9bfe5b6278d2))
+* paredes de ladrillo del asador en el 3D ([#35](https://github.com/lolosposaro/hace-tu-parrilla/issues/35)) ([9c6cf26](https://github.com/lolosposaro/hace-tu-parrilla/commit/9c6cf268e555c6c62c78016d6de8cd3c80ed56f0))
+* paredes de ladrillo del asador en el 3D (toggle) ([9c6cf26](https://github.com/lolosposaro/hace-tu-parrilla/commit/9c6cf268e555c6c62c78016d6de8cd3c80ed56f0))
+* PDF con orden de punteo y plantilla del jig 1:1 ([#37](https://github.com/lolosposaro/hace-tu-parrilla/issues/37)) ([47ddcba](https://github.com/lolosposaro/hace-tu-parrilla/commit/47ddcba6964b31c47229d4db0ea853da13cfb714))
+* pedir presupuesto por WhatsApp ([#41](https://github.com/lolosposaro/hace-tu-parrilla/issues/41)) ([0a62a19](https://github.com/lolosposaro/hace-tu-parrilla/commit/0a62a19b3d8e1f46872e134b7f7e2986acc310f6))
+* sliders con pasos en pulgadas en modo imperial ([#38](https://github.com/lolosposaro/hace-tu-parrilla/issues/38)) ([9fcc098](https://github.com/lolosposaro/hace-tu-parrilla/commit/9fcc098e3ebb7b1d22875d2b85207a1fb186dd33))
+
 ## [1.2.0](https://github.com/lolosposaro/hace-tu-parrilla/compare/v1.1.0...v1.2.0) (2026-12-01)
 
 
