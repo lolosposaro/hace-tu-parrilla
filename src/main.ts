@@ -42,6 +42,7 @@ const PANELS: { title: string; toggle?: 'quemador'; ctls: Ctl[] }[] = [
     { key: 'cadenas', label: 'cadenas', kind: 'opts', opts: [[1, '1 al medio'], [2, '2 en las puntas']], show: p => p.soporte === 'cadenas' },
     { key: 'inclinacion', label: 'inclinación', kind: 'range', min: RANGOS.inclinacion[0], max: RANGOS.inclinacion[1], step: 1, unit: '°', show: p => p.soporte === 'cadenas' },
     { key: 'ladoFuego', label: 'fuego', kind: 'opts', opts: [['izq', '◂ izquierda'], ['der', 'derecha ▸']] },
+    { key: 'paredes', label: 'paredes', kind: 'opts', opts: yesNo },
   ] },
   { title: 'Quemador', toggle: 'quemador', ctls: [
     { key: 'quemadorTipo', label: 'forma', kind: 'opts', opts: [['U', 'U'], ['V', 'V'], ['recto', 'recto']], show: p => p.quemador },
