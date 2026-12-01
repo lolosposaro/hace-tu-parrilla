@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DEFAULTS, DIAMETROS, HINGE_GAP, RANGOS, computeDesign, layout } from './design';
+
 import { pack, packSheets, plan, planSheets } from './plan';
 import { inches } from './units';
 import { guide, tackOrder } from './guide';
@@ -183,3 +184,23 @@ describe('guía de armado', () => {
     }
   });
 });
+
+describe('quemador en los cortes', () => {
+  const q = (p: Partial<typeof DEFAULTS>) => computeDesign({ ...DEFAULTS, ...p }).pieces.filter(x => x.label.startsWith('Quemador'));
+  it('costillas, rieles y patas, todo acero dulce con su propio Ø', () => {
+    const d = computeDesign(DEFAULTS); // Ø8 liso parrilla, Ø12 quemador → perfil aparte
+    expect(d.profiles.quemador.name).toContain('Ø12');
+    expect(d.profiles.quemador.name).toContain('liso');
+    expect(q({}).map(x => x.qty)).toEqual([9, 5, 4]); // 500 de fondo → 9 costillas
+  });
+  it('recto: costilla = 2 alto + ancho', () => {
+    expect(q({ quemadorTipo: 'recto' })[0].len).toBe(2 * 300 + 400);
+  });
+  it('mismo Ø y liso → comparte barras con la parrilla', () => {
+    const d = computeDesign({ ...DEFAULTS, diametro: 12 });
+    expect(d.profiles.quemador).toBeUndefined();
+    expect(q({ diametro: 12 })[0].profile).toBe('rod');
+  });
+  it('apagado → sin piezas de quemador', () => expect(q({ quemador: false })).toHaveLength(0));
+});
+

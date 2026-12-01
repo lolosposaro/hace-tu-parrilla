@@ -98,6 +98,20 @@ export function heat(alturaMm: number) {
   return { cm, nivel: 'FUEGO LENTO', desc: 'cocción larga, cortes gruesos', color: 'blue' };
 }
 
+/** Quemador basket geometry (mm), shared by the 3D and the cut list. W = half width, H = wall height, len = depth (log length);
+ *  U bottom is a half-ellipse W × ry; V goes from ±VB at the bottom to ±VT at the top. Ribs every ~65 mm, joined by rails. */
+export function quemadorGeom(p: Params) {
+  const W = p.quemadorAncho / 2, H = p.quemadorAlto, len = p.quemadorFondo, kind = p.quemadorTipo;
+  const ry = Math.min(W, H), VB = W * 0.33, VT = W;
+  const nRib = Math.round(len / 65) + 1;
+  const halfEllipse = (Math.PI / 2) * (3 * (W + ry) - Math.sqrt((3 * W + ry) * (W + 3 * ry))); // Ramanujan
+  const ribLen = kind === 'U' ? 2 * (H - ry) + halfEllipse : kind === 'V' ? 2 * Math.hypot(VT - VB, H) + 2 * VB : 2 * H + 2 * W;
+  const nRails = kind === 'V' ? 4 : 5, railLen = len + 30;
+  const foot = kind === 'U' ? W * 0.7 : kind === 'V' ? VB : W, footY = kind === 'U' ? ry - ry * 0.714 : 0;
+  const legLen = Math.hypot(50, 40, p.quemadorAltura + footY); // splayed 50 out, 40 along
+  return { W, H, len, ry, VB, VT, nRib, ribLen, nRails, railLen, foot, footY, legLen };
+}
+
 const EDGE = 5;
 /** U hook (∩) welded on the parrilla's free-end angle: Ø of the bend and leg length. */
 export const GANCHO_U = { r: 25, leg: 15 };
@@ -136,6 +150,7 @@ export function computeDesign(p: Params, fmt: (mm: number) => string = mm => `${
 
   const crossPieces = (f: Frame | undefined, label: string) =>
     f && f.zone.cross.length ? [{ profile: 'rod', label, len: Math.round(f.zone.x1 - f.zone.x0), qty: f.zone.cross.length }] : [];
+  const qd = p.quemadorDiametro, qKey = p.material === 'liso' && d === qd ? 'rod' : 'quemador';
   const pieces: Piece[] = [
     { profile: 'rod', label: 'Varilla de cocción', len: rodLen, qty: par.zone.rods.length },
     { profile: 'rod', label: 'Varilla achurera', len: rodLen, qty: ach?.zone.rods.length ?? 0 },
@@ -148,6 +163,15 @@ export function computeDesign(p: Params, fmt: (mm: number) => string = mm => `${
     { profile: A.id, label: `Achurera · frente/fondo ${MITER}`, len: Math.round(achW), qty: ach ? 2 : 0 },
     { profile: A.id, label: `Achurera · laterales ${MITER}`, len: p.D, qty: ach ? 2 : 0 },
     { profile: A.id, label: chains ? 'Patas (bajo la achurera)' : 'Patas', len: legLen, qty: legs.length },
+    // quemador: always round acero dulce, own Ø; shares bars with the cooking rods when it's the same rod
+    ...(p.quemador ? (() => {
+      const g = quemadorGeom(p);
+      return [
+        { profile: qKey, label: `Quemador · costilla ${p.quemadorTipo} (doblar)`, len: Math.round(g.ribLen), qty: g.nRib },
+        { profile: qKey, label: 'Quemador · riel', len: Math.round(g.railLen), qty: g.nRails },
+        { profile: qKey, label: 'Quemador · pata (inclinada)', len: Math.round(g.legLen), qty: 4 },
+      ];
+    })() : []),
   ].filter(x => x.qty > 0);
 
   const sheets: SheetPiece[] = frames.filter(f => f.zone.sheet).map(f => ({
@@ -159,6 +183,7 @@ export function computeDesign(p: Params, fmt: (mm: number) => string = mm => `${
   const profiles: Record<string, Profile> = {
     rod: { name: `${MATERIALS[p.material].rod} Ø${d} mm`, kgm: (Math.PI / 4) * d * d * MATERIALS[p.material].density / 1e6, stock: p.stockVarilla },
     [A.id]: { name: A.name, kgm: angleKgm(A), stock: p.stockPerfil },
+    ...(qKey === 'quemador' ? { quemador: { name: `${MATERIALS.liso.rod} Ø${qd} mm (quemador)`, kgm: (Math.PI / 4) * qd * qd * MATERIALS.liso.density / 1e6, stock: p.stockVarilla } } : {}),
   };
 
   const hardware: Hardware[] = chains ? [
