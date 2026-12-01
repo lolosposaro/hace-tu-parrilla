@@ -55,7 +55,9 @@ export function guide(d: Design): GuideSection[] {
       'Desbarbar todos los cortes: una rebaba de 1 mm ya no deja cerrar el inglete.',
     ] },
     { title: '2. Jigs para las varillas', steps: [
-      pitch ? `Jig de la parrilla: una tabla de madera con ranuras (o clavos) cada ${pitch.toFixed(1)} mm de centro a centro, para varilla de ${p.diametro} mm (luz ${p.luz} mm). Hacer 2 iguales: una para cada punta de las varillas.` : '',
+      pitch ? `Jig impreso (botón "descargar jig STL" arriba): ranuras cada ${pitch.toFixed(1)} mm de centro a centro, para varilla de ${p.diametro} mm (luz ${p.luz} mm). El archivo trae 2 piezas: "inicio" (su punta es el tope: apoyarla contra la cara de adentro del ángulo lateral y la primera ranura cae sobre la primera varilla) y "peine" (para seguir: su primera ranura sobre la última varilla punteada). Imprimir 2 juegos, uno para cada punta de las varillas. Se imprime con las ranuras para arriba y se usa dado vuelta; los sargentos van sobre la cara plana.` : '',
+      pitch ? 'Material del jig: PETG o ASA (el PLA se ablanda con el calor). Puntear a 3 cm o más del jig, o sacarlo después de puntear y antes de cordonear.' : '',
+      pitch ? `Sin impresora: una tabla de madera con ranuras (o clavos) cada ${pitch.toFixed(1)} mm, 2 iguales (una por punta).` : '',
       achPitch ? `Jig de la achurera: ranuras cada ${achPitch.toFixed(1)} mm (luz ${p.achLuz} mm).` : '',
       pitch ? `Alternativa rápida: separadores (tacos de madera o planchuela) de exactamente ${p.luz} mm de ancho entre varilla y varilla.` : '',
       'Marcar las ranuras con calibre, no con cinta métrica: el error de 0,5 mm por varilla se suma a lo largo de la parrilla.',

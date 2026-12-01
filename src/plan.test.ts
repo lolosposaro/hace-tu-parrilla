@@ -204,3 +204,18 @@ describe('quemador en los cortes', () => {
   it('apagado → sin piezas de quemador', () => expect(q({ quemador: false })).toHaveLength(0));
 });
 
+
+describe('jig STL', () => {
+  it('ranuras al paso real del diseño, tope a la primera varilla, entra en la cama', async () => {
+    const { jigFor, toStl, JIG_MAX, JIG_HOLGURA } = await import('./jig');
+    const d = computeDesign(DEFAULTS), par = d.frames[0], j = jigFor(d, par)!;
+    const rods = par.zone.rods;
+    expect(j.pitch).toBeCloseTo(rods[1] - rods[0]);
+    expect(j.slot).toBeCloseTo(DEFAULTS.diametro + JIG_HOLGURA);
+    expect(j.inicio[0]).toBeCloseTo(rods[0] - d.A.t); // tope = cara interna del ángulo lateral
+    for (let i = 1; i < j.inicio.length; i++) expect(j.inicio[i] - j.inicio[i - 1]).toBeCloseTo(j.pitch);
+    for (const b of j.boxes) { expect(b[1]).toBeLessThanOrEqual(JIG_MAX); expect(b[1]).toBeGreaterThan(b[0]); }
+    expect(toStl(j.boxes, 'jig').match(/facet normal/g)).toHaveLength(12 * j.boxes.length);
+    expect(jigFor(d, d.frames[1])).toBeNull(); // achurera de desplegado: sin jig
+  });
+});
