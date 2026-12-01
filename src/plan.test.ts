@@ -278,3 +278,17 @@ describe('pasos en pulgadas (#18)', () => {
     u.setUnits(prev);
   });
 });
+
+describe('DXF de la planta (#17)', () => {
+  it('marcos, varillas y desplegado como LINE', async () => {
+    const { planSegments, toDxf } = await import('./dxf');
+    const d = computeDesign(DEFAULTS), segs = planSegments(d);
+    const rods = d.frames[0].zone.rods.length;
+    expect(segs.filter(s => s[0] === 'MARCO')).toHaveLength(8 * d.frames.length);
+    expect(segs.filter(s => s[0] === 'VARILLA').length).toBeGreaterThanOrEqual(rods);
+    for (const [, x0, , x1] of segs) for (const v of [x0, x1]) { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(DEFAULTS.L); }
+    const dxf = toDxf(d);
+    expect(dxf.match(/^LINE$/gm)).toHaveLength(segs.length);
+    expect(dxf.trimEnd().endsWith('EOF')).toBe(true);
+  });
+});
