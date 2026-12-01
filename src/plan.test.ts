@@ -236,6 +236,21 @@ describe('compartir por URL', () => {
   });
 });
 
+describe('ejemplos (#44)', () => {
+  it('cada ejemplo usa claves reales y sale sin avisos', async () => {
+    const { PRESETS } = await import('./share');
+    for (const [name, qs] of PRESETS) {
+      const p: Record<string, unknown> = { ...DEFAULTS };
+      for (const [k, raw] of new URLSearchParams(qs)) {
+        expect(k in DEFAULTS, `${name}: ${k}`).toBe(true);
+        const def = (DEFAULTS as unknown as Record<string, unknown>)[k];
+        p[k] = typeof def === 'number' ? Number(raw) : typeof def === 'boolean' ? raw === 'true' : raw;
+      }
+      expect(computeDesign(p as unknown as typeof DEFAULTS).warnings, name).toEqual([]);
+    }
+  });
+});
+
 describe('aviso de ángulo fino (#38)', () => {
   const avisa = (angulo: string, L = 1000, D = 600) => computeDesign({ ...DEFAULTS, angulo, L, D }).warnings.some(w => w.includes('calor'));
   it('3/4" en marco grande avisa; 1"×3/16" no', () => {

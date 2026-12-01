@@ -112,6 +112,8 @@ body[data-tab=diseno] .tallerp, body[data-tab=taller] .view { display: none; }
   .status .keys { display: none; }
   .hud { font-size: 11px; }
 }
+.presets > .ctl { display: flex; flex-wrap: wrap; gap: 4px; }
+.presets button { white-space: nowrap; }
 .help .ptitle { position: static; padding: 0 0 6px; color: var(--yellow); }
 .help { background: var(--bg); color: var(--fg); border: 1px solid var(--bg2); border-radius: 6px; padding: 12px 16px; font: inherit; max-width: min(420px, calc(100vw - 32px)); }
 .help::backdrop { background: rgb(0 0 0 / 0.5); }

@@ -4,7 +4,7 @@ import { plan } from './plan';
 import { downloadCsv, downloadJig, downloadPdf, renderTaller } from './export';
 import type { GrillView } from './scene';
 import * as u from './units';
-import { decode, encode, type Ctl, type Opt } from './share';
+import { PRESETS, decode, encode, type Ctl, type Opt } from './share';
 
 
 const fmtRange = (unit: string, v: number) =>
@@ -124,6 +124,20 @@ PANELS.forEach((panel, pi) => {
   side.insertBefore(box, warn);
 });
 
+// --- presets (#44): a link each, applied over the defaults ---
+const presets = document.createElement('section');
+presets.className = 'panel presets';
+presets.innerHTML = '<h2 class="ptitle">Ejemplos</h2><div class="ctl"></div>';
+const presetBtns = PRESETS.map(([name, qs]) => {
+  const b = document.createElement('button');
+  b.textContent = name;
+  b.addEventListener('click', () => { Object.assign(params, DEFAULTS, decode(qs, PANELS.flatMap(p => p.ctls))); update(); view?.frame(); });
+  presets.querySelector('.ctl')!.appendChild(b);
+  return b;
+});
+side.prepend(presets);
+const presetQs = PRESETS.map(([, q]) => encode({ ...DEFAULTS, ...decode(q, PANELS.flatMap(p => p.ctls)) })); // same key order as the live URL
+
 // --- 3D view (lazy so a WebGL failure never breaks the configurator) ---
 let view: GrillView | null = null;
 import('./scene').then(({ GrillView }) => {
@@ -150,6 +164,7 @@ function update() {
   taller.innerHTML = renderTaller(design, res);
   view?.update(design);
   const qs = encode(params);
+  presetBtns.forEach((b, i) => b.classList.toggle('on', presetQs[i] === qs));
   history.replaceState(null, '', qs ? `?${qs}` : location.pathname);
   try { localStorage.setItem(STORE, qs); } catch { /* private mode: just don't remember */ }
 }
