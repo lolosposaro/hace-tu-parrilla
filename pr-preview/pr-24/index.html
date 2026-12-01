@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hacé tu parrilla</title>
+  <meta name="description" content="Configurador 3D de parrillas: medidas, varilla, achurera, patas. Te calcula cortes y cuántas barras comprar.">
+  <meta property="og:title" content="Hacé tu parrilla">
+  <meta property="og:description" content="Diseñá tu parrilla en 3D y llevate la lista de cortes.">
+  <meta name="theme-color" content="#1d2021">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <script type="module" crossorigin src="/hace-tu-parrilla/pr-preview/pr-24/assets/index-DLwF2ypa.js"></script>
+  <link rel="stylesheet" crossorigin href="/hace-tu-parrilla/pr-preview/pr-24/assets/index-SjGJ5MfP.css">
+</head>
+<body>
+  <div id="ig" hidden>Instagram no carga bien el 3D. Tocá <b>⋯</b> arriba a la derecha → <b>Abrir en Chrome / navegador</b>. <button aria-label="cerrar">×</button></div>
+  <header class="top">
+    <span class="brand"><span class="green">~/</span>hace-tu-parrilla<span class="blink">_</span></span>
+    <nav>
+      <button data-tab="diseno"><span class="key">d</span> diseño</button>
+      <button data-tab="taller"><span class="key">t</span> taller</button>
+      <button id="units" title="métrico / imperial"></button>
+    </nav>
+    <a class="back" href="https://lolosposaro.github.io/">← lolosposaro</a>
+  </header>
+  <main class="app">
+    <aside id="side" class="side">
+      <section id="warn" class="panel warn" hidden></section>
+    </aside>
+    <section class="panel view">
+      <h2 class="ptitle"><span class="key">[0]</span> Vista 3D <span class="dim">· arrastrá para girar · r centrar</span></h2>
+      <div id="canvas" class="canvas"></div>
+      <div id="hud" class="hud"></div>
+    </section>
+    <section class="panel tallerp">
+      <h2 class="ptitle"><span class="key">[t]</span> Taller <span class="dim">· cortes y compra</span></h2>
+      <div id="taller" class="taller"></div>
+    </section>
+  </main>
+  <footer class="status">
+    <span class="keys"><b>1-6</b> panel <b>j/k</b> mover <b>h/l</b> cambiar <b>t</b> taller <b>d</b> diseño <b>c</b> csv <b>p</b> pdf <b>u</b> mm/in</span>
+    <span class="legal">Valores orientativos · verificá antes de cortar y soldar · uso bajo tu responsabilidad</span>
+  </footer>
+</body>
+</html>
