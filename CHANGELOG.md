@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.2.0](https://github.com/lolosposaro/hace-tu-parrilla/compare/v1.1.0...v1.2.0) (2026-12-01)
+
+
+### Features
+
+* bisagras arriba de la junta (modelo uruguayo) ([#28](https://github.com/lolosposaro/hace-tu-parrilla/issues/28)) ([5e253db](https://github.com/lolosposaro/hace-tu-parrilla/commit/5e253dbb418c3e4abb3c79eea701727b2bb65c90))
+* brasas más densas del lado del quemador ([#26](https://github.com/lolosposaro/hace-tu-parrilla/issues/26)) ([2fa0786](https://github.com/lolosposaro/hace-tu-parrilla/commit/2fa0786e6113447f8f648718836fceeacfecdf53))
+* cortes y compra del quemador en el taller ([#27](https://github.com/lolosposaro/hace-tu-parrilla/issues/27)) ([36cfd80](https://github.com/lolosposaro/hace-tu-parrilla/commit/36cfd80cbdad1a18c3c8e3c6267dd56fdb01d156))
+* interruptor on/off para el quemador (prendido por defecto) ([#23](https://github.com/lolosposaro/hace-tu-parrilla/issues/23)) ([96a18c3](https://github.com/lolosposaro/hace-tu-parrilla/commit/96a18c3409e05e86f6a194d8d43388a076e5db07))
+* medidas del quemador (ancho, fondo, alto) ([#25](https://github.com/lolosposaro/hace-tu-parrilla/issues/25)) ([dc99280](https://github.com/lolosposaro/hace-tu-parrilla/commit/dc99280743196f128984ea2f878fbceaedbd2def))
+
 ## [1.1.0](https://github.com/lolosposaro/hace-tu-parrilla/compare/v1.0.0...v1.1.0) (2026-11-28)
 
 
