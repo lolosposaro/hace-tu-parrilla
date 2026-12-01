@@ -276,8 +276,22 @@ export class GrillView {
         const arc = new THREE.Mesh(new THREE.TorusGeometry(hr, r, 6, 16, Math.PI).rotateY(Math.PI / 2), rodMat);
         arc.position.set(w / 2, top + leg, z);
         parIn.add(arc);
-        const a = world(V(w / 2, top + leg + hr, z));
-        const b = V(a.x, top + 300 + CEILING, a.z);
+        // gancho S (#41): lower cup through the U hook, short shank, upper cap the chain hangs from (XY plane, crosses the U)
+        const hk = world(V(w / 2, top + leg + hr, z)), sr = 12, sl = 20, sm = this.mats.hinge;
+        const cup = new THREE.Mesh(new THREE.TorusGeometry(sr, 2.5, 6, 16, Math.PI).rotateZ(Math.PI), sm);
+        cup.position.set(hk.x, hk.y + sr, hk.z);
+        const cap = new THREE.Mesh(new THREE.TorusGeometry(sr, 2.5, 6, 16, Math.PI), sm);
+        cap.position.set(hk.x + 2 * sr, hk.y + sr + sl, hk.z);
+        root.add(cup, cap);
+        instanced(root, cyl(), [rodMatrix(V(hk.x + sr, hk.y + sr, hk.z), V(hk.x + sr, hk.y + sr + sl, hk.z), 2.5)], sm);
+        const a = V(hk.x + 2 * sr, hk.y + 2 * sr + sl, hk.z);
+        const ceil = V(a.x, top + 300 + CEILING, a.z), ring = 18;
+        // argolla + taco del techo (#41): ring hanging from a plate, the chain ends in the ring
+        const argolla = new THREE.Mesh(new THREE.TorusGeometry(ring, 3, 6, 20), sm);
+        argolla.position.set(ceil.x, ceil.y - ring, ceil.z);
+        root.add(argolla);
+        box(root, 70, 8, 70, V(ceil.x, ceil.y + 4, ceil.z), sm);
+        const b = V(a.x, ceil.y - 2 * ring, a.z);
         const dir = b.clone().sub(a), n = Math.max(1, Math.floor(dir.length() / 22));
         const q = new THREE.Quaternion().setFromUnitVectors(X, dir.clone().normalize());
         for (let i = 0; i < n; i++) {
