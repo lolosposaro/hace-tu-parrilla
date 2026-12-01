@@ -119,4 +119,5 @@ body[data-tab=diseno] .tallerp, body[data-tab=taller] .view { display: none; }
 .help::backdrop { background: rgb(0 0 0 / 0.5); }
 .help td { padding: 2px 12px 2px 0; } .help b { color: var(--yellow); font-weight: 400; }
 .help form { text-align: right; margin-top: 8px; }
-
+.canvas:has(.nogl-img) { position: relative; } .canvas:has(.nogl-img) .nogl { position: relative; }
+.nogl-img { width: 100%; height: 100%; object-fit: contain; opacity: 0.6; position: absolute; inset: 0; }

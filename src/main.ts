@@ -143,7 +143,7 @@ const presetQs = PRESETS.map(([, q]) => encode({ ...DEFAULTS, ...decode(q, PANEL
 let view: GrillView | null = null;
 import('./scene').then(({ GrillView }) => {
   try { view = new GrillView($('#canvas')); update(); }
-  catch { $('#canvas').innerHTML = '<p class="nogl">Tu navegador no pudo abrir el 3D.<br>Probá en Chrome o Firefox. El taller y las descargas funcionan igual.</p>'; }
+  catch { $('#canvas').innerHTML = `<img class="nogl-img" src="${import.meta.env.BASE_URL}og.jpg" alt="Parrilla uruguaya con quemador, vista 3D"><p class="nogl">Tu navegador no pudo abrir el 3D (esta es una imagen fija).<br>Probá en Chrome o Firefox. El taller y las descargas funcionan igual.</p>`; }
 });
 
 // --- state ---
