@@ -50,6 +50,7 @@ export interface Params {
   soporte: Soporte; ladoFuego: Lado; quemador: boolean; quemadorTipo: Quemador; quemadorAltura: number; quemadorDiametro: number;
   quemadorAncho: number; quemadorFondo: number; quemadorAlto: number; // basket outside size, mm (ancho across, fondo = log length, alto = wall height)
   cadenas: 1 | 2; // chains hanging the parrilla: one in the middle or one per corner
+  paredes: boolean; // brick back + side walls of the asador in the 3D (visual only)
   stockVarilla: number; stockPerfil: number; kerf: number; margen: number;
   inclinacion: number; // degrees the chains lift the parrilla around the hinge; always 0 with '4patas'
 }
@@ -62,7 +63,7 @@ export const DEFAULTS: Params = {
   soporte: 'cadenas', ladoFuego: 'izq', quemador: true, quemadorTipo: 'U', quemadorAltura: 150, quemadorDiametro: 12, cadenas: 2,
   quemadorAncho: 400, quemadorFondo: 500, quemadorAlto: 300, // typical canasta in Lolo's reference photos (logs ~45–50 cm)
   stockVarilla: 6000, stockPerfil: 6000, kerf: 3, margen: 7,
-  inclinacion: 0,
+  inclinacion: 0, paredes: false,
 };
 
 /** rods: cooking rods (x, frame-local). cross: support rods under the desplegado (z). sheet: desplegado bounds [x0,x1,z0,z1], half a flange under each side for welding. */

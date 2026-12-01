@@ -24,6 +24,23 @@ function rhombusTexture(): THREE.Texture {
   return t;
 }
 
+/** Brick bond (2 courses per tile, half-brick offset); repeat = 1 tile per 230 × 150 mm. */
+function brickTexture(): THREE.Texture {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 64;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#5a5048'; g.fillRect(0, 0, 128, 64); // mortar
+  const cols = ['#8f3f2a', '#9c4a31', '#82392a', '#a35537'];
+  for (let row = 0; row < 2; row++) for (let i = -1; i < 2; i++) {
+    g.fillStyle = cols[(row * 3 + i + 4) % 4];
+    g.fillRect(i * 128 + (row ? 64 : 0) + 3, row * 32 + 3, 122, 26);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 export class GrillView {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
@@ -182,6 +199,19 @@ export class GrillView {
 
     // --- hearth: brick floor, ash and spread embers, denser toward the fire end (x = 0) ---
     box(root, L + 1100, 30, D + 400, V(L / 2 - 200, -15, D / 2), this.mats.hearth);
+    // asador walls (#39): back + both sides, around the hearth; front stays open
+    if (p.paredes) {
+      const WH = 900, WT = 120, x0 = -750, x1 = L + 350, z0 = -200, z1 = D + 200;
+      const wall = (sx: number, sz: number, c: THREE.Vector3) => {
+        const t = brickTexture();
+        t.repeat.set(Math.max(sx, sz) / 230, WH / 150);
+        // grey tint tones the bricks down: the fire light makes them glare
+        box(root, sx, WH, sz, c, new THREE.MeshStandardMaterial({ map: t, color: '#8a8a8a', roughness: 0.95 }));
+      };
+      wall(x1 - x0 + 2 * WT, WT, V((x0 + x1) / 2, WH / 2, z0 - WT / 2));
+      wall(WT, z1 - z0, V(x0 - WT / 2, WH / 2, (z0 + z1) / 2));
+      wall(WT, z1 - z0, V(x1 + WT / 2, WH / 2, (z0 + z1) / 2));
+    }
     const ashMs: THREE.Matrix4[] = [], emberMs: THREE.Matrix4[] = [];
     const o = new THREE.Object3D();
     for (let i = 0; i < 40; i++) {
