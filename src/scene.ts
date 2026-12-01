@@ -41,6 +41,20 @@ function brickTexture(): THREE.Texture {
   return t;
 }
 
+/** Rebar ribs (#13) as a bump map: slanted transverse ribs; v runs along the rod, 1 tile = 1 rib. */
+function ribTexture(): THREE.Texture {
+  const c = document.createElement('canvas');
+  c.width = 32; c.height = 16;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#000'; g.fillRect(0, 0, 32, 16);
+  g.strokeStyle = '#fff'; g.lineWidth = 5;
+  g.beginPath(); g.moveTo(0, 4); g.lineTo(32, 12); g.stroke(); // slanted like real aletado
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 3, 16); g.fillRect(16, 0, 3, 16); // the 2 longitudinal ribs
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
 export class GrillView {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
@@ -53,7 +67,7 @@ export class GrillView {
   private mats = {
     angle: new THREE.MeshStandardMaterial({ color: '#1c1b1a', metalness: 0.55, roughness: 0.6 }),
     liso: new THREE.MeshStandardMaterial({ color: '#2a2827', metalness: 0.6, roughness: 0.5 }),
-    aletado: new THREE.MeshStandardMaterial({ color: '#2e2520', metalness: 0.4, roughness: 0.85 }),
+    aletado: new THREE.MeshStandardMaterial({ color: '#2e2520', metalness: 0.4, roughness: 0.85, bumpMap: ribTexture(), bumpScale: 4 }),
     inox: new THREE.MeshStandardMaterial({ color: '#d8d8d8', metalness: 1, roughness: 0.15 }),
     hinge: new THREE.MeshStandardMaterial({ color: '#7a726a', metalness: 0.8, roughness: 0.35 }), // raw machined steel, stands out from the black frame
     chain: new THREE.MeshStandardMaterial({ color: '#3a3836', metalness: 0.7, roughness: 0.5 }),
@@ -245,6 +259,8 @@ export class GrillView {
     //     achurera and its free end hangs from two chains, lifted `incl` mm. ---
     const { A, top } = d, w = A.w, t = A.t;
     const rodMat = this.mats[p.material];
+    // ribs every ~0.7·Ø along the cooking rods (the unit cylinder is stretched to rodLen, so the repeat follows it)
+    this.mats.aletado.bumpMap!.repeat.set(1, d.rodLen / (0.7 * p.diametro));
     const hingeY = top + BISAGRA.d / 2; // pitón on top of the seam (Uruguayan style): lifting opens the gap, never clashes
     const drawFrame = (f: Design['frames'][number], parent: THREE.Object3D, xOff: number) => {
       miterFrame(parent, xOff, 0, xOff + f.w, D, top, w, t);
