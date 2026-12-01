@@ -219,3 +219,19 @@ describe('jig STL', () => {
     expect(jigFor(d, d.frames[1])).toBeNull(); // achurera de desplegado: sin jig
   });
 });
+
+describe('compartir por URL', () => {
+  it('solo lo distinto al default, ida y vuelta; valores ajenos se ignoran o se acotan', async () => {
+    const { encode, decode } = await import('./share');
+    const ctls = [
+      { key: 'L', label: '', kind: 'range', min: 400, max: 2000, step: 50, unit: 'len' },
+      { key: 'material', label: '', kind: 'opts', opts: [['liso', ''], ['inox', '']] },
+      { key: 'achurera', label: '', kind: 'opts', opts: [[true, ''], [false, '']] },
+    ] as Parameters<typeof decode>[1];
+    expect(encode(DEFAULTS)).toBe('');
+    const qs = encode({ ...DEFAULTS, L: 1500, material: 'inox', achurera: false, quemador: false });
+    expect(decode(qs, ctls)).toEqual({ L: 1500, material: 'inox', achurera: false, quemador: false });
+    expect(decode('L=99999&material=oro&hack=1&L2=3', ctls)).toEqual({ L: 2000 });
+    expect(decode('L=&quemador=quizas', ctls)).toEqual({});
+  });
+});
