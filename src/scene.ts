@@ -196,7 +196,9 @@ export class GrillView {
     const cols: string[] = [];
     for (let i = 0; i < nEmb; i++) {
       const s = 10 + rnd() * 28;
-      o.position.set(L * (0.02 + 0.9 * rnd() ** 1.6), 3 + s * 0.25, D * (0.06 + rnd() * 0.88)); // skewed to the fire end
+      // skewed to the fire end; with a quemador even more, and starting in the gap so they look raked over from it
+      const x = p.quemador ? -130 + (L * 0.92 + 130) * rnd() ** 2.4 : L * (0.02 + 0.9 * rnd() ** 1.6);
+      o.position.set(x, 3 + s * 0.25, D * (0.06 + rnd() * 0.88));
       o.rotation.set(rnd(), rnd() * 3, rnd());
       o.scale.set(s, s * 0.55, s * 0.8);
       o.updateMatrix(); emberMs.push(o.matrix.clone());
@@ -352,9 +354,12 @@ export class GrillView {
       }
       // coals that dropped through the basket
       const coalMs: THREE.Matrix4[] = [], coalCols: string[] = [];
-      for (let i = 0; i < 120; i++) {
-        const s = 12 + rnd() * 26;
-        o.position.set(cx + (rnd() - 0.5) * (2 * W + 60), 3 + s * 0.25, z0 + rnd() * len);
+      // dense mound under the basket: count grows with its footprint, piled highest in the middle
+      const nCoal = Math.min(400, Math.round(((2 * W + 60) * len) / 1100));
+      for (let i = 0; i < nCoal; i++) {
+        const s = 12 + rnd() * 26, u = rnd() - 0.5, v = rnd() - 0.5;
+        const heap = Math.max(0, 1 - 4 * (u * u + v * v)) * Math.min(90, H * 0.3);
+        o.position.set(cx + u * (2 * W + 60), 3 + s * 0.25 + heap * rnd(), z0 + (v + 0.5) * len);
         o.rotation.set(rnd(), rnd() * 3, rnd());
         o.scale.set(s, s * 0.55, s * 0.8);
         o.updateMatrix(); coalMs.push(o.matrix.clone());
