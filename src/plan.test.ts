@@ -235,3 +235,18 @@ describe('compartir por URL', () => {
     expect(decode('L=&quemador=quizas', ctls)).toEqual({});
   });
 });
+
+describe('ejemplos (#44)', () => {
+  it('cada ejemplo usa claves reales y sale sin avisos', async () => {
+    const { PRESETS } = await import('./share');
+    for (const [name, qs] of PRESETS) {
+      const p: Record<string, unknown> = { ...DEFAULTS };
+      for (const [k, raw] of new URLSearchParams(qs)) {
+        expect(k in DEFAULTS, `${name}: ${k}`).toBe(true);
+        const def = (DEFAULTS as unknown as Record<string, unknown>)[k];
+        p[k] = typeof def === 'number' ? Number(raw) : typeof def === 'boolean' ? raw === 'true' : raw;
+      }
+      expect(computeDesign(p as unknown as typeof DEFAULTS).warnings, name).toEqual([]);
+    }
+  });
+});

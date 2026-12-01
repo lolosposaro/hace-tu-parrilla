@@ -20,3 +20,11 @@ export function decode(qs: string, ctls: Ctl[]): Partial<Params> {
   }
   return out as Partial<Params>;
 }
+
+/** Ready-made designs (#44), stored as share links so they go through the same validation. */
+export const PRESETS: [string, string][] = [
+  ['Uruguaya clásica', ''], // the defaults: 1000×600 on chains, Ø8 every 15 mm, desplegado achurera, U quemador
+  ['Cuñado 2000×1000', 'L=2000&D=1000&diametro=12&angulo=a114x316&achAncho=500&quemadorAncho=500&quemadorFondo=600'],
+  ['Chica de balcón', 'L=600&D=400&soporte=4patas&achurera=false&quemador=false&angulo=a1x18&luz=10'],
+];
+

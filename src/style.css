@@ -112,3 +112,5 @@ body[data-tab=diseno] .tallerp, body[data-tab=taller] .view { display: none; }
   .status .keys { display: none; }
   .hud { font-size: 11px; }
 }
+.presets > .ctl { display: flex; flex-wrap: wrap; gap: 4px; }
+.presets button { white-space: nowrap; }
