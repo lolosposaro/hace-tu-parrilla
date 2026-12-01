@@ -215,7 +215,7 @@ export class GrillView {
     //     achurera and its free end hangs from two chains, lifted `incl` mm. ---
     const { A, top } = d, w = A.w, t = A.t;
     const rodMat = this.mats[p.material];
-    const hingeY = top - w - BISAGRA.d / 2 - 1; // pitón just below the hanging flanges
+    const hingeY = top + BISAGRA.d / 2; // pitón on top of the seam (Uruguayan style): lifting opens the gap, never clashes
     const drawFrame = (f: Design['frames'][number], parent: THREE.Object3D, xOff: number) => {
       miterFrame(parent, xOff, 0, xOff + f.w, D, top, w, t);
       if (f.kind === 'parrilla' && D >= 700) angle(parent, f.w - 2 * w, w, t, X, Z, DOWN, V(xOff + w, top, D / 2 - w / 2));
@@ -247,14 +247,14 @@ export class GrillView {
     drawFrame(par, parIn, par.x0);
     if (ach) drawFrame(ach, root, ach.x0);
 
-    // weldable hinges (a munición) at the seam, near front and back: pitón under the flanges, one leaf welded to the
-    // outer face of each hanging flange (parrilla leaf rotates with it, achurera leaf stays)
+    // weldable hinges (a munición) on top of the seam, near front and back: pitón over the gap, each leaf lying flat and
+    // welded on the top face of its frame (parrilla leaf rotates with it, achurera leaf stays)
     if (d.chains && ach) {
-      const { d: hd, len, leaf } = BISAGRA, lh = w - 18 + hd / 2 + 1; // leaf runs from the pitón up over the flange
+      const { d: hd, len, leaf } = BISAGRA, lw = w - 4; // leaf covers the angle's top face
       for (const z0 of [w + 30, D - w - 30 - len]) {
         instanced(root, cyl(), [rodMatrix(V(pivotX, hingeY, z0), V(pivotX, hingeY, z0 + len), hd / 2)], this.mats.hinge);
-        box(parIn, leaf, lh, len / 2, V(par.w + leaf / 2, hingeY + lh / 2, z0 + len / 4), this.mats.hinge);
-        box(root, leaf, lh, len / 2, V(ach.x0 - leaf / 2, hingeY + lh / 2, z0 + (3 * len) / 4), this.mats.hinge);
+        box(parIn, lw, leaf, len / 2, V(par.w - lw / 2, top + leaf / 2, z0 + len / 4), this.mats.hinge);
+        box(root, lw, leaf, len / 2, V(ach.x0 + lw / 2, top + leaf / 2, z0 + (3 * len) / 4), this.mats.hinge);
       }
     }
 
