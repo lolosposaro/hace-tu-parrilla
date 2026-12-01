@@ -4,10 +4,8 @@ import { plan } from './plan';
 import { downloadCsv, downloadJig, downloadPdf, renderTaller } from './export';
 import type { GrillView } from './scene';
 import * as u from './units';
+import { decode, encode, type Ctl, type Opt } from './share';
 
-type Opt = [Params[keyof Params], string | (() => string)];
-type Ctl = { key: keyof Params; label: string; show?: (p: Params) => boolean } &
-  ({ kind: 'range'; min: number; max: number; step: number; unit: 'len' | 'altura' | '°' | '%' } | { kind: 'opts'; opts: Opt[] });
 
 const fmtRange = (unit: string, v: number) =>
   unit === 'len' ? u.len(v) : unit === 'altura' ? u.height(v) : `${v} ${unit}`;
@@ -61,7 +59,10 @@ const PANELS: { title: string; toggle?: 'quemador'; ctls: Ctl[] }[] = [
   ] },
 ];
 
-const params: Params = { ...DEFAULTS };
+// shared link wins; otherwise the last design on this browser (#15, #50)
+const STORE = 'hace-tu-parrilla:diseno';
+const saved = (() => { try { return localStorage.getItem(STORE) ?? ''; } catch { return ''; } })();
+const params: Params = { ...DEFAULTS, ...decode(location.search.slice(1) || saved, PANELS.flatMap(p => p.ctls)) };
 const $ = <T extends HTMLElement>(s: string) => document.querySelector(s) as T;
 const side = $('#side'), hud = $('#hud'), warn = $('#warn'), taller = $('#taller');
 
@@ -148,6 +149,9 @@ function update() {
   warn.innerHTML = `<h2 class="ptitle"><span class="key">[!]</span> avisos</h2>` + design.warnings.map(w => `<p>${w}</p>`).join('');
   taller.innerHTML = renderTaller(design, res);
   view?.update(design);
+  const qs = encode(params);
+  history.replaceState(null, '', qs ? `?${qs}` : location.pathname);
+  try { localStorage.setItem(STORE, qs); } catch { /* private mode: just don't remember */ }
 }
 update();
 
@@ -166,6 +170,19 @@ const unitsBtn = $('#units');
 const syncUnits = () => (unitsBtn.innerHTML = `<span class="key">u</span> ${u.units() === 'metric' ? 'mm' : 'in'}`);
 const toggleUnits = () => { u.setUnits(u.units() === 'metric' ? 'imperial' : 'metric'); syncUnits(); update(); };
 unitsBtn.addEventListener('click', toggleUnits);
+const shareBtn = $('#share');
+const share = async () => {
+  const url = location.href;
+  try {
+    if (navigator.share) await navigator.share({ title: 'Mi parrilla', url });
+    else { await navigator.clipboard.writeText(url); shareBtn.innerHTML = '<span class="key">s</span> ¡copiado!'; setTimeout(syncShare, 1500); }
+  } catch { /* user cancelled the share sheet */ }
+};
+const syncShare = () => (shareBtn.innerHTML = '<span class="key">s</span> compartir');
+shareBtn.addEventListener('click', share);
+const reset = () => { Object.assign(params, DEFAULTS); update(); }; // remembering (#50) needs a way back to a clean design
+$('#reset').addEventListener('click', reset);
+syncShare();
 syncUnits();
 taller.addEventListener('click', e => { const a = (e.target as HTMLElement).dataset.act; if (a) act(a); });
 setTab('diseno');
@@ -192,6 +209,8 @@ document.addEventListener('keydown', e => {
   else if (k === 'p') act('pdf');
   else if (k === 'r') view?.frame();
   else if (k === 'u') toggleUnits();
+  else if (k === 's') void share();
+  else if (k === 'n') reset();
   else return;
   e.preventDefault();
 });
