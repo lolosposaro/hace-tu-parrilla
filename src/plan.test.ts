@@ -292,3 +292,13 @@ describe('DXF de la planta (#17)', () => {
     expect(dxf.trimEnd().endsWith('EOF')).toBe(true);
   });
 });
+
+describe('WhatsApp (#16)', () => {
+  it('va al número del taller con las medidas y el link del diseño', async () => {
+    const { whatsappUrl } = await import('./export');
+    const url = new URL(whatsappUrl(computeDesign(DEFAULTS), 'https://x.test/?L=1500'));
+    expect(url.host + url.pathname).toBe('wa.me/59898545932');
+    expect(url.searchParams.get('text')).toContain('https://x.test/?L=1500');
+    expect(url.searchParams.get('text')).toContain('con quemador');
+  });
+});

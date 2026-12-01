@@ -1,7 +1,7 @@
 import './style.css';
 import { ANGLES, DEFAULTS, DIAMETROS, LUCES, MATERIALS, QUEMADOR_DIAMETROS, RANGOS, computeDesign, heat, type Params } from './design';
 import { plan } from './plan';
-import { downloadCsv, downloadDxf, downloadJig, downloadPdf, renderTaller } from './export';
+import { downloadCsv, downloadDxf, downloadJig, downloadPdf, renderTaller, whatsappUrl } from './export';
 import type { GrillView } from './scene';
 import * as u from './units';
 import { PRESETS, decode, encode, type Ctl, type Opt } from './share';
@@ -183,6 +183,7 @@ const act = (a: string) => {
   if (a === 'pdf') downloadPdf(design, res, view?.snapshot() ?? null);
   if (a.startsWith('jig-')) downloadJig(design, a.slice(4));
   if (a === 'dxf') downloadDxf(design);
+  if (a === 'wa') window.open(whatsappUrl(design, location.href), '_blank', 'noopener');
 };
 document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab as 'diseno')));
 const unitsBtn = $('#units');
