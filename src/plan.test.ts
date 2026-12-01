@@ -262,3 +262,19 @@ describe('aviso de ángulo fino (#38)', () => {
     expect(avisa('a1x18', 2000, 1000)).toBe(true);
   });
 });
+
+describe('pasos en pulgadas (#18)', () => {
+  it('imperial: pasos y valores en fracciones de pulgada; métrico intacto', async () => {
+    const u = await import('./units');
+    const prev = u.units();
+    u.setUnits('metric');
+    expect(u.step(50)).toBe(50);
+    expect(u.snap(437, 50)).toBe(437);
+    u.setUnits('imperial');
+    expect(u.step(50)).toBeCloseTo(50.8); // 2"
+    expect(u.step(10)).toBeCloseTo(9.525); // 3/8"
+    expect(u.step(0.5)).toBeCloseTo(25.4 / 32); // mínimo 1/32"
+    expect(u.inches(u.snap(1000, u.step(50)))).toBe('40"');
+    u.setUnits(prev);
+  });
+});

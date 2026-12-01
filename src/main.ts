@@ -96,11 +96,13 @@ PANELS.forEach((panel, pi) => {
     if (ctl.kind === 'range') {
       c.innerHTML = `<input type="range" tabindex="-1" min="${ctl.min}" max="${ctl.max}" step="${ctl.step}" aria-label="${ctl.label}"><output></output>`;
       const input = c.querySelector('input')!, out = c.querySelector('output')!;
-      input.addEventListener('input', () => set(ctl.key, Number(input.value)));
+      const st = () => (ctl.unit === 'len' || ctl.unit === 'altura' ? u.step(ctl.step) : ctl.step); // inch steps in imperial (#18)
+      const put = (v: number) => set(ctl.key, Math.min(ctl.max, Math.max(ctl.min, ctl.unit === 'len' || ctl.unit === 'altura' ? u.snap(v, st()) : v)));
+      input.addEventListener('input', () => put(Number(input.value)));
       row = {
         ctl, el,
-        step: dir => set(ctl.key, Math.min(ctl.max, Math.max(ctl.min, (params[ctl.key] as number) + dir * ctl.step))),
-        sync: () => { const v = params[ctl.key] as number; input.value = String(v); out.textContent = fmtRange(ctl.unit, v); },
+        step: dir => put((params[ctl.key] as number) + dir * st()),
+        sync: () => { const v = params[ctl.key] as number; input.step = String(st()); input.value = String(v); out.textContent = fmtRange(ctl.unit, v); },
       };
     } else {
       const btns = ctl.opts.map(([v]) => {
